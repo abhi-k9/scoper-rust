@@ -1,0 +1,220 @@
+{
+  "pairs": 25,
+  "p95_ms": {
+    "legacy": {
+      "find_first_row_ms": 63.278677999960564,
+      "grep_first_row_ms": 96.47271300002558
+    },
+    "rust": {
+      "find_first_row_ms": 55.10142499997528,
+      "grep_first_row_ms": 87.55123100002038
+    }
+  },
+  "samples": {
+    "legacy": [
+      {
+        "find_first_row_ms": 62.21483000001626,
+        "grep_first_row_ms": 96.47271300002558
+      },
+      {
+        "find_first_row_ms": 64.59238600001527,
+        "grep_first_row_ms": 94.65322199997672
+      },
+      {
+        "find_first_row_ms": 52.94673899999225,
+        "grep_first_row_ms": 95.4232870000169
+      },
+      {
+        "find_first_row_ms": 48.1741619999525,
+        "grep_first_row_ms": 87.79267299996718
+      },
+      {
+        "find_first_row_ms": 50.08596799996212,
+        "grep_first_row_ms": 89.06483700002354
+      },
+      {
+        "find_first_row_ms": 48.881044000040674,
+        "grep_first_row_ms": 95.59978800001545
+      },
+      {
+        "find_first_row_ms": 53.3331720000092,
+        "grep_first_row_ms": 97.28626500003656
+      },
+      {
+        "find_first_row_ms": 55.54499400000168,
+        "grep_first_row_ms": 92.12706400001025
+      },
+      {
+        "find_first_row_ms": 58.3013019999612,
+        "grep_first_row_ms": 86.62115800001402
+      },
+      {
+        "find_first_row_ms": 52.14749099997107,
+        "grep_first_row_ms": 90.84518899999239
+      },
+      {
+        "find_first_row_ms": 58.06072800004358,
+        "grep_first_row_ms": 93.47808000001123
+      },
+      {
+        "find_first_row_ms": 54.27014099996086,
+        "grep_first_row_ms": 93.5886799999821
+      },
+      {
+        "find_first_row_ms": 50.2848639999911,
+        "grep_first_row_ms": 94.06390999998848
+      },
+      {
+        "find_first_row_ms": 52.25282800000741,
+        "grep_first_row_ms": 87.11209799997732
+      },
+      {
+        "find_first_row_ms": 52.85173200002191,
+        "grep_first_row_ms": 87.562432000027
+      },
+      {
+        "find_first_row_ms": 58.124915000007604,
+        "grep_first_row_ms": 92.89086200004704
+      },
+      {
+        "find_first_row_ms": 63.278677999960564,
+        "grep_first_row_ms": 94.9389180000253
+      },
+      {
+        "find_first_row_ms": 54.67261699999426,
+        "grep_first_row_ms": 94.58542900000566
+      },
+      {
+        "find_first_row_ms": 61.49795300001415,
+        "grep_first_row_ms": 84.40415500001563
+      },
+      {
+        "find_first_row_ms": 51.233532000026116,
+        "grep_first_row_ms": 86.37827699999434
+      },
+      {
+        "find_first_row_ms": 54.151184000033936,
+        "grep_first_row_ms": 91.82785500001955
+      },
+      {
+        "find_first_row_ms": 59.77782700000489,
+        "grep_first_row_ms": 91.66283700000122
+      },
+      {
+        "find_first_row_ms": 54.82432299999118,
+        "grep_first_row_ms": 86.11174299994673
+      },
+      {
+        "find_first_row_ms": 58.23710399999982,
+        "grep_first_row_ms": 86.0494620000054
+      },
+      {
+        "find_first_row_ms": 53.9078639999957,
+        "grep_first_row_ms": 87.38864200000762
+      }
+    ],
+    "rust": [
+      {
+        "find_first_row_ms": 53.011751000013874,
+        "grep_first_row_ms": 87.02573299999017
+      },
+      {
+        "find_first_row_ms": 52.826322000044,
+        "grep_first_row_ms": 84.3621000000212
+      },
+      {
+        "find_first_row_ms": 49.88758899997947,
+        "grep_first_row_ms": 83.69412499996542
+      },
+      {
+        "find_first_row_ms": 54.92024599999468,
+        "grep_first_row_ms": 84.9145740000381
+      },
+      {
+        "find_first_row_ms": 49.09873499997275,
+        "grep_first_row_ms": 86.68654899997819
+      },
+      {
+        "find_first_row_ms": 43.37121300000035,
+        "grep_first_row_ms": 85.05317999998852
+      },
+      {
+        "find_first_row_ms": 47.29767800000673,
+        "grep_first_row_ms": 80.51772300001403
+      },
+      {
+        "find_first_row_ms": 51.07126600000811,
+        "grep_first_row_ms": 77.79170599997087
+      },
+      {
+        "find_first_row_ms": 51.58100099998819,
+        "grep_first_row_ms": 82.78294799998775
+      },
+      {
+        "find_first_row_ms": 41.255900000010115,
+        "grep_first_row_ms": 79.65305800001943
+      },
+      {
+        "find_first_row_ms": 41.11327200001824,
+        "grep_first_row_ms": 81.04617499998312
+      },
+      {
+        "find_first_row_ms": 55.10142499997528,
+        "grep_first_row_ms": 86.70666700004404
+      },
+      {
+        "find_first_row_ms": 48.01821699999209,
+        "grep_first_row_ms": 87.55123100002038
+      },
+      {
+        "find_first_row_ms": 53.315900999962196,
+        "grep_first_row_ms": 81.7634699999985
+      },
+      {
+        "find_first_row_ms": 43.71929499995986,
+        "grep_first_row_ms": 81.9485160000113
+      },
+      {
+        "find_first_row_ms": 43.10732800001915,
+        "grep_first_row_ms": 82.8609819999997
+      },
+      {
+        "find_first_row_ms": 57.418935999976384,
+        "grep_first_row_ms": 83.04086999999072
+      },
+      {
+        "find_first_row_ms": 49.58126200000379,
+        "grep_first_row_ms": 85.14146300001357
+      },
+      {
+        "find_first_row_ms": 51.376892999996926,
+        "grep_first_row_ms": 86.5959479999674
+      },
+      {
+        "find_first_row_ms": 48.05238200003714,
+        "grep_first_row_ms": 85.51726000001736
+      },
+      {
+        "find_first_row_ms": 47.77922099998477,
+        "grep_first_row_ms": 81.9355749999886
+      },
+      {
+        "find_first_row_ms": 49.903080000035516,
+        "grep_first_row_ms": 86.82754800003067
+      },
+      {
+        "find_first_row_ms": 46.14646499999253,
+        "grep_first_row_ms": 81.52223799999092
+      },
+      {
+        "find_first_row_ms": 41.624445000024934,
+        "grep_first_row_ms": 83.75473200004535
+      },
+      {
+        "find_first_row_ms": 47.40011600000571,
+        "grep_first_row_ms": 92.67836099996885
+      }
+    ]
+  },
+  "failures": []
+}

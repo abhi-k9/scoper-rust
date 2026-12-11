@@ -31,15 +31,17 @@ EOF
   nfs)
     sudo apt-get install -y nfs-kernel-server nfs-common
     sudo systemctl start nfs-kernel-server
-    # This new server has no lock state to reclaim. End the NFSv4 grace
-    # period before the first client attempts the CDB publication lock.
-    echo Y | sudo tee /proc/fs/nfsd/v4_end_grace
     sudo exportfs -i -o rw,sync,no_subtree_check "127.0.0.1:$export_dir"
     mount_share() { sudo mount -t nfs -o vers=4.2,proto=tcp "127.0.0.1:$export_dir" "$mnt"; }
     ;;
   *) exit 2 ;;
 esac
 mount_share
+if [[ $protocol == nfs ]]; then
+  # A newly started NFSv4 server can defer LOCK while clients reclaim state.
+  # Wait for the kernel's reported end of grace before timing CLI operations.
+  timeout 150 bash -c 'until [[ $(cat /proc/fs/nfsd/v4_end_grace) == Y ]]; do sleep 1; done'
+fi
 findmnt -T "$export_dir" -o SOURCE,FSTYPE,OPTIONS
 findmnt -T "$mnt" -o SOURCE,FSTYPE,OPTIONS
 uname -sr
