@@ -1,7 +1,10 @@
 -- Simulate Windows denying a rename after another editor wins the race.
-vim.opt.rtp:prepend(vim.fn.fnamemodify(arg[1], ":p"))
+-- A trailing Windows backslash from :p escapes the next runtimepath comma.
+local runtime = vim.fs.normalize(vim.fs.abspath(arg[1]), { expand_env = false })
+assert(vim.uv.fs_stat(runtime .. "/lua/scoper/cdb.lua"), runtime)
+vim.opt.rtp:prepend(runtime)
 local cdb = require("scoper.cdb")
-local root = vim.fn.tempname()
+local root = vim.fs.normalize(vim.fn.tempname(), { expand_env = false })
 assert(vim.fn.mkdir(root) == 1)
 local cc = root .. "/source.json"
 local entry = { directory = root, file = "a.c", command = "cc a.c" }
