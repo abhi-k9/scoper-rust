@@ -26,6 +26,7 @@ with TemporaryDirectory(prefix="scoper offline install ") as temp:
         assert manifest["cli"] == binary.name
         for artifact in (binary, library):
             assert hashlib.sha256(artifact.read_bytes()).hexdigest() == manifest["sha256"][artifact.name]
+        assert (install / "neovim.md").is_file()
         project = Path(temp) / "editor install"
         project.mkdir()
         plugin = project / "scoper.nvim"

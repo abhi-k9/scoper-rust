@@ -33,6 +33,7 @@ def package(binary, destination, library=None):
         shutil.copy2(ROOT / "docs" / "cli.md", folder / "README.md")
         if library:
             shutil.copy2(library, folder / library.name)
+            shutil.copy2(ROOT / "docs/neovim.md", folder / "neovim.md")
             shutil.copytree(ROOT / "packaging" / "editor", folder / "editor",
                             ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
             manifest = {

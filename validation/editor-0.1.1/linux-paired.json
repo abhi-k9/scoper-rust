@@ -1,0 +1,427 @@
+{
+  "pairs": 25,
+  "p95_ms": {
+    "legacy": {
+      "prepare_ms": 15.073079,
+      "warm_prepare_ms": 0.176365,
+      "worker_prepare_ms": 31.4774,
+      "scope_select_ms": 1.329661,
+      "match_batch_ms": 6.103557,
+      "query_capture_ms": 0.186651
+    },
+    "rust": {
+      "warm_prepare_ms": 0.184658,
+      "worker_prepare_ms": 17.628093,
+      "scope_select_ms": 1.411236,
+      "query_capture_ms": 0.214452,
+      "prepare_ms": 7.160363,
+      "match_batch_ms": 0.363758
+    }
+  },
+  "samples": {
+    "legacy": [
+      {
+        "prepare_ms": 13.260692,
+        "warm_prepare_ms": 0.102584,
+        "worker_prepare_ms": 24.923902,
+        "scope_select_ms": 0.945875,
+        "match_batch_ms": 3.730381,
+        "query_capture_ms": 0.057697
+      },
+      {
+        "match_batch_ms": 3.163987,
+        "query_capture_ms": 0.131939,
+        "prepare_ms": 9.693878,
+        "worker_prepare_ms": 23.156222,
+        "scope_select_ms": 0.76307,
+        "warm_prepare_ms": 0.140762
+      },
+      {
+        "warm_prepare_ms": 0.107623,
+        "match_batch_ms": 3.363819,
+        "query_capture_ms": 0.168814,
+        "prepare_ms": 11.273217,
+        "worker_prepare_ms": 24.20236,
+        "scope_select_ms": 1.087208
+      },
+      {
+        "prepare_ms": 9.879698,
+        "warm_prepare_ms": 0.067973,
+        "worker_prepare_ms": 23.510182,
+        "scope_select_ms": 0.967148,
+        "match_batch_ms": 3.172891,
+        "query_capture_ms": 0.110126
+      },
+      {
+        "match_batch_ms": 6.103557,
+        "query_capture_ms": 0.130817,
+        "prepare_ms": 11.005904,
+        "worker_prepare_ms": 24.12298,
+        "warm_prepare_ms": 0.093841,
+        "scope_select_ms": 1.012846
+      },
+      {
+        "match_batch_ms": 3.635928,
+        "query_capture_ms": 0.100001,
+        "prepare_ms": 11.880328,
+        "worker_prepare_ms": 24.595196,
+        "scope_select_ms": 0.723701,
+        "warm_prepare_ms": 0.109886
+      },
+      {
+        "warm_prepare_ms": 0.082174,
+        "match_batch_ms": 3.23814,
+        "query_capture_ms": 0.038578,
+        "prepare_ms": 10.175523,
+        "worker_prepare_ms": 25.731383,
+        "scope_select_ms": 0.937553
+      },
+      {
+        "scope_select_ms": 0.81639,
+        "query_capture_ms": 0.160271,
+        "prepare_ms": 9.580005,
+        "warm_prepare_ms": 0.081232,
+        "worker_prepare_ms": 23.556426,
+        "match_batch_ms": 3.188514
+      },
+      {
+        "scope_select_ms": 0.806045,
+        "query_capture_ms": 0.101583,
+        "prepare_ms": 9.50298,
+        "warm_prepare_ms": 0.092139,
+        "worker_prepare_ms": 22.486814,
+        "match_batch_ms": 2.945018
+      },
+      {
+        "warm_prepare_ms": 0.176365,
+        "worker_prepare_ms": 25.088115,
+        "scope_select_ms": 0.784132,
+        "query_capture_ms": 0.12602,
+        "prepare_ms": 10.860546,
+        "match_batch_ms": 3.334905
+      },
+      {
+        "query_capture_ms": 0.16596,
+        "prepare_ms": 9.472214,
+        "warm_prepare_ms": 0.084377,
+        "worker_prepare_ms": 22.904443,
+        "scope_select_ms": 0.794187,
+        "match_batch_ms": 3.230918
+      },
+      {
+        "scope_select_ms": 0.76275,
+        "query_capture_ms": 0.178109,
+        "prepare_ms": 9.83509,
+        "warm_prepare_ms": 0.087822,
+        "worker_prepare_ms": 23.885443,
+        "match_batch_ms": 3.313413
+      },
+      {
+        "warm_prepare_ms": 0.087151,
+        "match_batch_ms": 3.109145,
+        "query_capture_ms": 0.186651,
+        "prepare_ms": 10.106108,
+        "worker_prepare_ms": 28.083597,
+        "scope_select_ms": 0.85597
+      },
+      {
+        "warm_prepare_ms": 0.078388,
+        "match_batch_ms": 3.187957,
+        "query_capture_ms": 0.04637,
+        "prepare_ms": 10.924776,
+        "worker_prepare_ms": 24.021943,
+        "scope_select_ms": 1.21662
+      },
+      {
+        "worker_prepare_ms": 25.893868,
+        "match_batch_ms": 3.47656,
+        "query_capture_ms": 0.166851,
+        "prepare_ms": 14.138913,
+        "scope_select_ms": 0.83118,
+        "warm_prepare_ms": 0.151137
+      },
+      {
+        "query_capture_ms": 0.111578,
+        "prepare_ms": 10.97983,
+        "warm_prepare_ms": 0.094493,
+        "worker_prepare_ms": 25.737994,
+        "scope_select_ms": 1.078182,
+        "match_batch_ms": 3.750933
+      },
+      {
+        "match_batch_ms": 3.228217,
+        "query_capture_ms": 0.161263,
+        "prepare_ms": 11.776835,
+        "worker_prepare_ms": 31.368686,
+        "warm_prepare_ms": 0.094592,
+        "scope_select_ms": 0.809608
+      },
+      {
+        "match_batch_ms": 4.166489,
+        "query_capture_ms": 0.19924,
+        "prepare_ms": 15.073079,
+        "worker_prepare_ms": 31.4774,
+        "warm_prepare_ms": 0.164578,
+        "scope_select_ms": 1.024842
+      },
+      {
+        "match_batch_ms": 3.352755,
+        "query_capture_ms": 0.11326,
+        "prepare_ms": 10.813689,
+        "worker_prepare_ms": 23.608921,
+        "warm_prepare_ms": 0.084356,
+        "scope_select_ms": 0.783699
+      },
+      {
+        "match_batch_ms": 3.213284,
+        "query_capture_ms": 0.116125,
+        "prepare_ms": 23.484003,
+        "worker_prepare_ms": 29.81974,
+        "scope_select_ms": 0.801837,
+        "warm_prepare_ms": 0.088353
+      },
+      {
+        "scope_select_ms": 1.329661,
+        "query_capture_ms": 0.165709,
+        "prepare_ms": 14.216319,
+        "warm_prepare_ms": 0.413292,
+        "worker_prepare_ms": 37.78487,
+        "match_batch_ms": 6.350234
+      },
+      {
+        "warm_prepare_ms": 0.110536,
+        "match_batch_ms": 3.370121,
+        "query_capture_ms": 0.183626,
+        "prepare_ms": 10.14228,
+        "worker_prepare_ms": 23.836994,
+        "scope_select_ms": 0.984371
+      },
+      {
+        "prepare_ms": 10.358776,
+        "warm_prepare_ms": 0.125249,
+        "worker_prepare_ms": 23.199715,
+        "scope_select_ms": 0.793634,
+        "match_batch_ms": 3.476591,
+        "query_capture_ms": 0.057136
+      },
+      {
+        "query_capture_ms": 0.141914,
+        "prepare_ms": 10.670143,
+        "warm_prepare_ms": 0.091508,
+        "worker_prepare_ms": 23.637695,
+        "scope_select_ms": 1.331433,
+        "match_batch_ms": 3.707608
+      },
+      {
+        "warm_prepare_ms": 0.10652,
+        "worker_prepare_ms": 23.430162,
+        "scope_select_ms": 0.854065,
+        "match_batch_ms": 3.165964,
+        "query_capture_ms": 0.180772,
+        "prepare_ms": 10.239436
+      }
+    ],
+    "rust": [
+      {
+        "warm_prepare_ms": 0.169094,
+        "worker_prepare_ms": 14.450501,
+        "scope_select_ms": 1.411236,
+        "query_capture_ms": 0.081212,
+        "prepare_ms": 4.094509,
+        "match_batch_ms": 0.174043
+      },
+      {
+        "match_batch_ms": 0.363758,
+        "query_capture_ms": 0.099971,
+        "prepare_ms": 4.214381,
+        "worker_prepare_ms": 12.806597,
+        "warm_prepare_ms": 0.087552,
+        "scope_select_ms": 1.071985
+      },
+      {
+        "warm_prepare_ms": 0.101813,
+        "worker_prepare_ms": 12.945316,
+        "scope_select_ms": 1.203444,
+        "query_capture_ms": 0.075614,
+        "prepare_ms": 4.129974,
+        "match_batch_ms": 0.286812
+      },
+      {
+        "warm_prepare_ms": 0.145138,
+        "worker_prepare_ms": 13.775516,
+        "scope_select_ms": 1.090394,
+        "query_capture_ms": 0.077677,
+        "prepare_ms": 4.508724,
+        "match_batch_ms": 0.196116
+      },
+      {
+        "scope_select_ms": 0.932676,
+        "query_capture_ms": 0.107582,
+        "prepare_ms": 3.582068,
+        "warm_prepare_ms": 0.131659,
+        "worker_prepare_ms": 13.261468,
+        "match_batch_ms": 0.178329
+      },
+      {
+        "warm_prepare_ms": 0.087712,
+        "worker_prepare_ms": 12.179563,
+        "scope_select_ms": 1.025545,
+        "query_capture_ms": 0.161223,
+        "prepare_ms": 3.660686,
+        "match_batch_ms": 0.310298
+      },
+      {
+        "warm_prepare_ms": 0.11938,
+        "worker_prepare_ms": 11.761083,
+        "scope_select_ms": 0.925244,
+        "match_batch_ms": 0.20537,
+        "query_capture_ms": 0.040951,
+        "prepare_ms": 3.723731
+      },
+      {
+        "query_capture_ms": 0.049795,
+        "prepare_ms": 4.347181,
+        "warm_prepare_ms": 0.099079,
+        "worker_prepare_ms": 13.208763,
+        "scope_select_ms": 1.090533,
+        "match_batch_ms": 0.223867
+      },
+      {
+        "warm_prepare_ms": 0.184658,
+        "worker_prepare_ms": 11.909346,
+        "scope_select_ms": 0.968299,
+        "query_capture_ms": 0.044157,
+        "prepare_ms": 4.662615,
+        "match_batch_ms": 0.255054
+      },
+      {
+        "match_batch_ms": 0.246301,
+        "query_capture_ms": 0.092659,
+        "prepare_ms": 3.946707,
+        "worker_prepare_ms": 15.395428,
+        "scope_select_ms": 1.355152,
+        "warm_prepare_ms": 0.164458
+      },
+      {
+        "prepare_ms": 4.112057,
+        "warm_prepare_ms": 0.102384,
+        "worker_prepare_ms": 11.86573,
+        "scope_select_ms": 1.024834,
+        "match_batch_ms": 0.180632,
+        "query_capture_ms": 0.123916
+      },
+      {
+        "scope_select_ms": 1.002741,
+        "query_capture_ms": 0.171268,
+        "prepare_ms": 4.234361,
+        "warm_prepare_ms": 0.094392,
+        "worker_prepare_ms": 12.822751,
+        "match_batch_ms": 0.174313
+      },
+      {
+        "query_capture_ms": 0.377548,
+        "prepare_ms": 5.632625,
+        "warm_prepare_ms": 0.137708,
+        "worker_prepare_ms": 15.36637,
+        "scope_select_ms": 1.074797,
+        "match_batch_ms": 0.317127
+      },
+      {
+        "warm_prepare_ms": 0.13303,
+        "worker_prepare_ms": 18.853938,
+        "scope_select_ms": 1.240286,
+        "query_capture_ms": 0.09975,
+        "prepare_ms": 5.243859,
+        "match_batch_ms": 0.233522
+      },
+      {
+        "prepare_ms": 4.521263,
+        "warm_prepare_ms": 0.104757,
+        "worker_prepare_ms": 14.091872,
+        "scope_select_ms": 1.212574,
+        "match_batch_ms": 0.367012,
+        "query_capture_ms": 0.121493
+      },
+      {
+        "query_capture_ms": 0.063065,
+        "prepare_ms": 4.743847,
+        "warm_prepare_ms": 0.093461,
+        "worker_prepare_ms": 17.628093,
+        "scope_select_ms": 1.180816,
+        "match_batch_ms": 0.3458
+      },
+      {
+        "scope_select_ms": 1.128227,
+        "query_capture_ms": 0.1263,
+        "prepare_ms": 7.160363,
+        "warm_prepare_ms": 0.091508,
+        "worker_prepare_ms": 14.816962,
+        "match_batch_ms": 0.17969
+      },
+      {
+        "warm_prepare_ms": 0.123807,
+        "worker_prepare_ms": 14.160851,
+        "scope_select_ms": 1.609532,
+        "match_batch_ms": 0.326952,
+        "query_capture_ms": 0.082454,
+        "prepare_ms": 7.53721
+      },
+      {
+        "match_batch_ms": 0.196606,
+        "query_capture_ms": 0.09278,
+        "prepare_ms": 4.909226,
+        "worker_prepare_ms": 13.672893,
+        "warm_prepare_ms": 0.089214,
+        "scope_select_ms": 1.180656
+      },
+      {
+        "warm_prepare_ms": 0.09299,
+        "worker_prepare_ms": 13.277632,
+        "scope_select_ms": 1.015108,
+        "query_capture_ms": 0.061783,
+        "prepare_ms": 4.245598,
+        "match_batch_ms": 0.177607
+      },
+      {
+        "scope_select_ms": 0.993805,
+        "query_capture_ms": 0.135624,
+        "prepare_ms": 4.222493,
+        "warm_prepare_ms": 0.230818,
+        "worker_prepare_ms": 13.5426,
+        "match_batch_ms": 0.285129
+      },
+      {
+        "scope_select_ms": 1.163851,
+        "query_capture_ms": 0.052859,
+        "prepare_ms": 4.69256,
+        "warm_prepare_ms": 0.084888,
+        "worker_prepare_ms": 16.976642,
+        "match_batch_ms": 0.188103
+      },
+      {
+        "scope_select_ms": 1.237141,
+        "query_capture_ms": 0.214452,
+        "prepare_ms": 6.349442,
+        "worker_prepare_ms": 13.666052,
+        "warm_prepare_ms": 0.095815,
+        "match_batch_ms": 0.167532
+      },
+      {
+        "prepare_ms": 4.410516,
+        "warm_prepare_ms": 0.123556,
+        "worker_prepare_ms": 13.660042,
+        "scope_select_ms": 0.87038,
+        "match_batch_ms": 0.197207,
+        "query_capture_ms": 0.076986
+      },
+      {
+        "match_batch_ms": 0.210527,
+        "query_capture_ms": 0.049484,
+        "prepare_ms": 5.114575,
+        "worker_prepare_ms": 15.504808,
+        "warm_prepare_ms": 0.148774,
+        "scope_select_ms": 1.089238
+      }
+    ]
+  }
+}
