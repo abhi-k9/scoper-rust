@@ -72,6 +72,28 @@ index d65f0e2..d505015 100644
    end
    M.api, M.worker, M.library, M.name = api, worker, library, "rust"
  end
+diff --git a/lua/scoper/cdb.lua b/lua/scoper/cdb.lua
+index a126b96..c1902e7 100644
+--- a/lua/scoper/cdb.lua
++++ b/lua/scoper/cdb.lua
+@@ -186,13 +186,15 @@ function M.run(job)
+   local out_stamp = intact_object(out_path, published)
+   if not out_stamp then
+     local ok_w, w_err = Util.atomic_write(out_path, { encoded })
+-    if not ok_w then
++    -- NTFS can deny replacement while a reader holds another publisher's
++    -- object. Accept that winner only after the same stable byte check.
++    out_stamp = intact_object(out_path, published)
++    if not ok_w and not out_stamp then
+       return {
+         info = "filter " .. w_err,
+         warn = "Scoper: failed to install filtered compile_commands: " .. w_err,
+       }
+     end
+-    out_stamp = intact_object(out_path, published)
+     if not out_stamp then
+       return {
+         info = "filtered database changed during publication",
 diff --git a/lua/scoper/path.lua b/lua/scoper/path.lua
 index 7c7b5d3..f310409 100644
 --- a/lua/scoper/path.lua

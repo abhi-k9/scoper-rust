@@ -109,9 +109,13 @@ jobs:
         run: command -v rg || brew install ripgrep
       - if: runner.os == 'Linux'
         run: command -v rg || (sudo apt-get update && sudo apt-get install -y ripgrep)
-      - name: Concurrent cold publication with both installed backends
-        run: |
+      - name: Check a competing publisher holding the destination open
+        run: nvim --headless --noplugin -u NONE -i NONE -l validation/cdb_publish.lua installed/scoper.nvim
+      - name: Concurrent cold publication with installed Lua
+        run: >-
           python validation/baseline.py installed --installed legacy target/release/${{ matrix.cli }} target/release/${{ matrix.library }} --units 128 --runs 2 --pairs 8 --strict
+      - name: Concurrent cold publication with installed Rust
+        run: >-
           python validation/baseline.py installed --installed rust target/release/${{ matrix.cli }} target/release/${{ matrix.library }} --units 128 --runs 2 --pairs 8 --strict
       - name: Paired editor latency and output validation
         run: >-
