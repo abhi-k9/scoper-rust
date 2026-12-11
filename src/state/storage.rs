@@ -84,21 +84,33 @@ impl Lock {
         let sequence = u64::from_str_radix(&unique[..16], 16).unwrap();
         let owner = format!("owner-{}-{}-{sequence}", &host[..16], std::process::id());
         std::fs::File::create_new(staging.path().join(&owner)).map_err(io)?;
-        if let Err(e) = fs::rename(staging.path(), &path) {
-            return if path.exists()
-                || matches!(
-                    e.kind(),
-                    ErrorKind::AlreadyExists | ErrorKind::DirectoryNotEmpty
-                ) {
-                Err((
-                    "state_busy",
-                    format!("inspect lock or retry: {}", path.display()),
-                ))
-            } else {
-                Err(io(e))
-            };
+        let mut retries = 3;
+        loop {
+            match fs::rename(staging.path(), &path) {
+                Ok(()) => return Ok(Self { path, owner }),
+                Err(e)
+                    if matches!(
+                        e.kind(),
+                        ErrorKind::AlreadyExists | ErrorKind::DirectoryNotEmpty
+                    ) || path.exists() =>
+                {
+                    return Err((
+                        "state_busy",
+                        format!("inspect lock or retry: {}", path.display()),
+                    ));
+                }
+                // NTFS can deny replacement of a directory that a competing
+                // writer removes before our existence check. Retry the atomic
+                // rename, preserving persistent ACL and sharing errors.
+                Err(e)
+                    if cfg!(windows) && retries > 0 && matches!(e.raw_os_error(), Some(5 | 32)) =>
+                {
+                    retries -= 1;
+                    std::thread::sleep(std::time::Duration::from_millis(2));
+                }
+                Err(e) => return Err(("io_error", format!("acquire {}: {e}", path.display()))),
+            }
         }
-        Ok(Self { path, owner })
     }
 
     pub(super) fn release(mut self) -> Result<()> {

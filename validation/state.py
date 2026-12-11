@@ -76,16 +76,21 @@ with TemporaryDirectory() as tmp:
     os.utime(path, ns=(stamp.st_atime_ns,stamp.st_mtime_ns))
     call("scope.disable", version=saved["version"], expected=3)
 
-    def compete(i):
+    def compete(name):
         req = dict(protocol=1, op="scope.create", project_root=".", if_version=token,
-                   input={"name":f"scope{i}"})
-        return subprocess.run([binary,"api","--protocol","1"], cwd=root, env=env,
-                              input=json.dumps(req),text=True,capture_output=True).returncode
+                   input={"name":name})
+        run = subprocess.run([binary,"api","--protocol","1"], cwd=root, env=env,
+                             input=json.dumps(req),text=True,capture_output=True,timeout=20)
+        reply = json.loads(run.stdout)
+        if run.returncode:
+            assert run.returncode == 3 and reply["error"]["code"] in ("state_busy","state_conflict"), reply
+        return run.returncode
 
-    token = call("state.read")["version"]
     with ThreadPoolExecutor(max_workers=8) as pool:
-        outcomes = list(pool.map(compete,range(16)))
-    assert sorted(outcomes) == [0]+[3]*15, outcomes
+        for attempt in range(8 if os.name == "nt" else 1):
+            token = call("state.read")["version"]
+            outcomes = list(pool.map(compete, (f"scope{attempt}-{i}" for i in range(16))))
+            assert sorted(outcomes) == [0]+[3]*15, outcomes
     if os.name != "nt" and os.geteuid() != 0:
         legacy.chmod(0o500)
         try:
