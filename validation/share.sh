@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Disposable Ubuntu runner, loopback clients and an export scoped to localhost.
+set -euo pipefail
+protocol=$1
+cli=$(realpath "$2")
+stage=$(mktemp -d)
+export_dir="$stage/export"
+mnt="$stage/client"
+mkdir "$export_dir" "$mnt"
+chmod 711 "$stage"
+case "$protocol" in
+  smb)
+    sudo apt-get install -y samba cifs-utils
+    cat > "$stage/smb.conf" <<EOF
+[global]
+interfaces = lo
+bind interfaces only = yes
+map to guest = Bad User
+server min protocol = SMB3
+[fixture]
+path = $export_dir
+guest ok = yes
+read only = no
+force user = $(id -un)
+EOF
+    sudo systemctl stop smbd
+    sudo smbd -D -s "$stage/smb.conf"
+    mount_share() { sudo mount -t cifs //127.0.0.1/fixture "$mnt" -o "guest,vers=3.1.1,uid=$(id -u),gid=$(id -g),cache=strict"; }
+    smbd --version
+    ;;
+  nfs)
+    sudo apt-get install -y nfs-kernel-server nfs-common
+    sudo systemctl start nfs-kernel-server
+    sudo exportfs -i -o rw,sync,no_subtree_check "127.0.0.1:$export_dir"
+    mount_share() { sudo mount -t nfs -o vers=4.2,proto=tcp "127.0.0.1:$export_dir" "$mnt"; }
+    ;;
+  *) exit 2 ;;
+esac
+mount_share
+findmnt -T "$export_dir" -o SOURCE,FSTYPE,OPTIONS
+findmnt -T "$mnt" -o SOURCE,FSTYPE,OPTIONS
+uname -sr
+for item in state recovery database; do
+  python3 validation/filesystem.py "$cli" "$mnt" "$item" seed "$stage/$item.json"
+  python3 validation/filesystem.py "$cli" "$mnt" "$item" ack "$stage/$item.json"
+done
+sudo umount "$mnt"
+mount_share
+for item in state recovery database; do
+  python3 validation/filesystem.py "$cli" "$mnt" "$item" verify "$stage/$item.json"
+done
+sudo umount "$mnt"
