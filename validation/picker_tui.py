@@ -1,21 +1,62 @@
-"""Measure first eligible terminal rows and exercise real Telescope retyping/cancellation on Unix."""
+"""Measure first eligible terminal rows and exercise real Telescope retyping/cancellation."""
 import argparse
 import codecs
-import fcntl
+from contextlib import contextmanager
 import json
 import math
 import os
 from pathlib import Path
-import pty
 import re
 import select
-import struct
+import shutil
 import subprocess
 from tempfile import TemporaryDirectory
-import termios
+import sys
 import time
 
 import pyte
+
+
+@contextmanager
+def terminal(argv, cwd, env):
+    if os.name == "nt":
+        from winpty import Backend, PtyProcess
+        editor = PtyProcess.spawn(argv, cwd=str(cwd), env=env, dimensions=(40, 120),
+                                  backend=str(Backend.ConPTY))
+        try:
+            yield editor.fileobj, editor.read, editor.write
+        finally:
+            editor.close(force=True)
+        return
+
+    import fcntl
+    import pty
+    import struct
+    import termios
+    master, slave = pty.openpty()
+    try:
+        fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 40, 120, 0, 0))
+        editor = subprocess.Popen(argv, stdin=slave, stdout=slave, stderr=slave, env=env, cwd=cwd)
+    finally:
+        os.close(slave)
+    decoder = codecs.getincrementaldecoder("utf-8")("replace")
+
+    def read(size):
+        data = os.read(master, size)
+        if not data:
+            raise EOFError("terminal closed")
+        return decoder.decode(data)
+
+    try:
+        yield master, read, lambda keys: os.write(master, keys.encode("ascii"))
+    finally:
+        editor.terminate()
+        try:
+            editor.wait(timeout=2)
+        except subprocess.TimeoutExpired:
+            editor.kill()
+            editor.wait()
+        os.close(master)
 
 
 def sample(root, profile, mode, paths):
@@ -27,27 +68,21 @@ def sample(root, profile, mode, paths):
     env.update({"SCOPER_TUI_" + key.upper(): str(value) for key, value in paths.items()})
     env.update({"XDG_" + key.upper() + "_HOME": str(profile / key)
                 for key in ("cache", "config", "state", "data")})
-    master, slave = pty.openpty()
-    fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 40, 120, 0, 0))
+    argv = ["nvim", "--noplugin", "-i", "NONE", "-u", str(Path(__file__).with_suffix(".lua").resolve())]
     screen = pyte.Screen(120, 40)
     stream = pyte.Stream(screen)
-    decode = codecs.getincrementaldecoder("utf-8")("replace")
-    script = Path(__file__).with_suffix(".lua").resolve()
-    with subprocess.Popen(["nvim", "--noplugin", "-i", "NONE", "-u", script],
-                          stdin=slave, stdout=slave, stderr=slave, env=env, cwd=root) as editor:
-        os.close(slave)
+    with terminal(argv, root, env) as (descriptor, read, send):
         def frame():
-            if select.select([master], [], [], 0.02)[0]:
-                data = os.read(master, 65536)
-                if not data:
-                    raise EOFError("terminal closed")
-                stream.feed(decode.decode(data))
+            if select.select([descriptor], [], [], 0.02)[0]:
+                stream.feed(read(65536))
             return "\n".join(screen.display)
 
         observations = {}
 
-        def until(condition, description, reject=()):
+        def until(condition, description, reject=(), key=None):
             start = time.perf_counter()
+            if key is not None:
+                send(key)
             while time.perf_counter() - start < 8:
                 displayed = frame()
                 if "Press ENTER or type command" in displayed:
@@ -57,12 +92,9 @@ def sample(root, profile, mode, paths):
                     return (time.perf_counter() - start) * 1000
             raise TimeoutError(description + "\n" + displayed)
 
-        def visible(name):
-            return lambda text: name in text
-
         try:
             ready = "Scoper terminal fixture ready"
-            until(visible(ready), "startup")
+            until(lambda text: ready in text, "startup")
             def closed(text):
                 return " Results " not in text and "-unit-" not in text and ready in text
 
@@ -74,26 +106,32 @@ def sample(root, profile, mode, paths):
                         return True
                 return False
 
-            os.write(master, b"F")
-            observations["find_first_row_ms"] = until(lambda text: eligible(text, ("alpha", "beta")), "find row")
-            os.write(master, b"\x03")
-            until(closed, "cancel find")
-            os.write(master, b"G")
-            observations["grep_first_row_ms"] = until(lambda text: eligible(text, ("alpha",)), "grep row", ("beta-unit-",))
+            def cancel(description):
+                # Telescope's normal-mode Escape closes the picker. Let the
+                # first Escape finish leaving insert mode before the second.
+                send("\x1b")
+                until(lambda text: "-- INSERT --" not in text, description + " normal mode")
+                send("\x1b")
+                until(closed, description)
+
+            observations["find_first_row_ms"] = until(
+                lambda text: eligible(text, ("alpha", "beta")), "find row", key="F")
+            cancel("cancel find")
+            observations["grep_first_row_ms"] = until(
+                lambda text: eligible(text, ("alpha",)), "grep row", ("beta-unit-",), key="G")
             # One word deletion followed by a rapid burst (5 ms per key).
-            os.write(master, b"\x17")
-            for key in b"SecondNeedle":
-                os.write(master, bytes([key]))
+            send("\x17")
+            for key in "SecondNeedle":
+                send(key)
                 time.sleep(0.005)
-            until(lambda text: eligible(text, ("beta",)) and "alpha-unit-" not in text, "retyped grep")
-            os.write(master, b"\x03")
-            until(closed, "cancel retyped grep")
+            until(lambda text: "> SecondNeedle" in text and eligible(text, ("beta",))
+                  and "alpha-unit-" not in text, "retyped grep")
+            cancel("cancel retyped grep")
             # Hold the second query's real rg process before it can emit anything.
-            os.write(master, b"C")
+            send("C")
             until(lambda text: (profile / "pending").exists(), "pending rg")
-            os.write(master, b"\x03")
-            until(closed, "cancel pending grep")
-            os.write(master, b"G")
+            cancel("cancel pending grep")
+            send("G")
             (profile / "release").touch()
             until(lambda text: eligible(text, ("alpha",)), "reopen grep", ("beta-unit-",))
             until_time = time.perf_counter() + 0.15
@@ -106,12 +144,16 @@ def sample(root, profile, mode, paths):
         finally:
             if profile.exists():
                 (profile / "release").touch()
-            editor.terminate()
-            try:
-                editor.wait(timeout=2)
-            except subprocess.TimeoutExpired:
-                editor.kill()
-            os.close(master)
+
+
+if __name__ == "__main__" and sys.argv[1:2] == ["--delayed-rg"]:
+    Path(os.environ["SCOPER_TUI_PENDING"]).touch()
+    deadline = time.monotonic() + 10
+    while not Path(os.environ["SCOPER_TUI_RELEASE"]).exists():
+        if time.monotonic() >= deadline:
+            raise SystemExit("release marker timed out")
+        time.sleep(0.01)
+    os.execv(shutil.which("rg"), ["rg", *sys.argv[2:]])
 
 
 if __name__ == "__main__":
@@ -134,11 +176,8 @@ if __name__ == "__main__":
                 parent = parent / "excluded"
                 label = "forbidden"
             (parent / f"{label}-unit-{i}.c").write_text(token)
-        wrapper = base / "delayed-rg"
-        wrapper.write_text('#!/bin/sh\n: > "$SCOPER_TUI_PENDING"\n'
-                           'while [ ! -f "$SCOPER_TUI_RELEASE" ]; do sleep 0.01; done\nexec rg "$@"\n')
-        wrapper.chmod(0o755)
-        args["delayed_rg"] = wrapper
+        args["python"] = sys.executable
+        args["delayed_rg"] = Path(__file__).resolve()
         samples = {"legacy": [], "rust": []}
         failures = []
         for i in range(pairs):
@@ -146,7 +185,8 @@ if __name__ == "__main__":
                 timings, error = sample(root, base / f"{mode}-{i}", mode, args)
                 samples[mode].append(timings)
                 if error is not None:
-                    failures.append(dict(pair=i + 1, mode=mode, error=error))
+                    message = "\n".join(line.rstrip() for line in error.splitlines())
+                    failures.append(dict(pair=i + 1, mode=mode, error=message))
         p95 = {mode: {key: sorted(r[key] for r in rows)[math.ceil(0.95 * pairs) - 1]
                       for key in ("find_first_row_ms", "grep_first_row_ms") if all(key in r for r in rows)}
                for mode, rows in samples.items()}

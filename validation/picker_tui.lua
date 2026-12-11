@@ -32,7 +32,9 @@ vim.keymap.set("n", "C", function()
   local config = require("telescope.config").values
   local original = config.vimgrep_arguments
   config.vimgrep_arguments = vim.deepcopy(original)
-  config.vimgrep_arguments[1] = vim.env.SCOPER_TUI_DELAYED_RG
+  config.vimgrep_arguments[1] = vim.env.SCOPER_TUI_PYTHON
+  table.insert(config.vimgrep_arguments, 2, vim.env.SCOPER_TUI_DELAYED_RG)
+  table.insert(config.vimgrep_arguments, 3, "--delayed-rg")
   scoper.grep("SecondNeedle")
   config.vimgrep_arguments = original
 end)
