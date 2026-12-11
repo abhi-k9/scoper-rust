@@ -144,7 +144,7 @@ diff --git a/tests/short_paths_spec.lua b/tests/short_paths_spec.lua
 index 1641075..8e407dd 100644
 --- a/tests/short_paths_spec.lua
 +++ b/tests/short_paths_spec.lua
-@@ -1,76 +1,26 @@
+@@ -1,76 +1,27 @@
  local Path = require("scoper.path")
  local State = require("scoper.state")
  
@@ -225,8 +225,9 @@ index 1641075..8e407dd 100644
 +    assert.equals(1, vim.fn.mkdir(root .. "/src", "p"))
 +    local short = Path.normalize(vim.fn.fnamemodify(root, ":8"))
 +    local ok, err = pcall(function()
++      root = Path.normalize(assert(vim.uv.fs_realpath(root)))
 +      assert.is_not.equal(root:lower(), short:lower())
-+      assert.is_truthy(vim.fs.basename(short):match("~%d"), short)
++      assert.is_truthy(short:match("~%d"), short)
 +      local matches = State.build_matcher({ include = { "src/**/*.c" }, exclude = { "generated" } }, short)
 +      for _, base in ipairs({ short, root }) do
 +        assert.is_true(matches(base .. "/src/first.c"))

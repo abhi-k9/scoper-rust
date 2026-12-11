@@ -48,7 +48,7 @@ with TemporaryDirectory(prefix="scoper paired ") as tmp:
                     ["nvim", "--headless", "--noplugin", "-i", "NONE", "-u", "NONE", "-l",
                      probe.with_name("picker.lua"), opts.host.resolve() / "scoper.nvim",
                      *(p.resolve() for p in opts.picker_deps), "installed", backend,
-                     opts.cli.resolve(), opts.library.resolve()],
+                     opts.cli.resolve(), opts.library.resolve(), root / "picker project"],
                     cwd=profile.parent, env=env, capture_output=True, text=True, timeout=60)
                 if picker.returncode:
                     raise RuntimeError(picker.stderr)

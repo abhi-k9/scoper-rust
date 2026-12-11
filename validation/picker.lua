@@ -1,7 +1,7 @@
 -- Real Telescope and rg. The three arguments are absolute, preinstalled runtime paths.
 local plugin, plenary, telescope = assert(arg[1]), assert(arg[2]), assert(arg[3])
 local temp = vim.fn.tempname()
-local root = temp .. "/project"
+local root = arg[8] and vim.fs.normalize(arg[8]) or temp .. "/project"
 for _, kind in ipairs({ "DATA", "CACHE", "CONFIG", "STATE" }) do
   vim.env["XDG_" .. kind .. "_HOME"] = temp .. "/" .. kind
 end
@@ -28,10 +28,13 @@ elseif arg[4] then
 end
 
 local function exercise()
-  vim.fn.mkdir(root .. "/src/generated", "p")
-  for i = 1, 1024 do
-    local sub = i % 2 == 0 and "generated/" or ""
-    assert(vim.fn.writefile({ "Surface" }, root .. "/src/" .. sub .. i .. ".cpp") == 0)
+  -- The paired driver owns a shared fixture, and each editor owns its state.
+  if not vim.uv.fs_stat(root) then
+    vim.fn.mkdir(root .. "/src/generated", "p")
+    for i = 1, 1024 do
+      local sub = i % 2 == 0 and "generated/" or ""
+      assert(vim.fn.writefile({ "Surface" }, root .. "/src/" .. sub .. i .. ".cpp") == 0)
+    end
   end
   require("telescope").setup({ defaults = { preview = false }, pickers = {
     find_files = { find_command = { "rg", "--files", "--no-config" }, previewer = false },
