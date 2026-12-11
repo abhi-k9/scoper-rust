@@ -29,7 +29,7 @@ EOF
     smbd --version
     ;;
   nfs)
-    sudo apt-get install -y nfs-kernel-server nfs-common
+    sudo apt-get install -y nfs-kernel-server nfs-common strace
     sudo systemctl start nfs-kernel-server
     sudo exportfs -i -o rw,sync,no_subtree_check "127.0.0.1:$export_dir"
     mount_share() { sudo mount -t nfs -o vers=4.2,proto=tcp "127.0.0.1:$export_dir" "$mnt"; }
@@ -47,7 +47,16 @@ findmnt -T "$mnt" -o SOURCE,FSTYPE,OPTIONS
 uname -sr
 for item in state recovery database; do
   python3 validation/filesystem.py "$cli" "$mnt" "$item" seed "$stage/$item.json"
-  python3 validation/filesystem.py "$cli" "$mnt" "$item" ack "$stage/$item.json"
+  if [[ $protocol == nfs && $item == database ]]; then
+    # Capture which filesystem operation blocked if the server stalls.
+    strace -f -ttT -o "$stage/publication.trace" python3 validation/filesystem.py \
+      "$cli" "$mnt" "$item" ack "$stage/$item.json" || {
+        tail -100 "$stage/publication.trace"
+        exit 1
+      }
+  else
+    python3 validation/filesystem.py "$cli" "$mnt" "$item" ack "$stage/$item.json"
+  fi
 done
 sudo umount "$mnt"
 mount_share
