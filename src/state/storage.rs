@@ -112,7 +112,11 @@ impl Lock {
             self.owner.clear();
             // A waiting writer can atomically replace the now-empty directory.
             match fs::remove_dir(&self.path) {
-                Err(e) if matches!(e.kind(), ErrorKind::DirectoryNotEmpty | ErrorKind::NotFound) => (),
+                Err(e)
+                    if matches!(e.kind(), ErrorKind::DirectoryNotEmpty | ErrorKind::NotFound) =>
+                {
+                    ()
+                }
                 result => result?,
             }
         }

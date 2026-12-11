@@ -129,18 +129,30 @@ jobs:
       - name: Install terminal probe dependencies
         run: python -m pip install --target "${{ runner.temp }}/scoper-pty-deps" pyte==0.8.2 "pywinpty==3.1.2; sys_platform == 'win32'"
       - name: Paired terminal redraws and cancellation
+        id: terminal
         env:
           PYTHONPATH: ${{ runner.temp }}/scoper-pty-deps
           PYTHONUTF8: '1'
         run: >-
           python validation/picker_tui.py installed/scoper.nvim plenary telescope
           target/release/${{ matrix.cli }} target/release/${{ matrix.library }} > terminal-latency.json
+      - name: Diagnose terminal failures with Telescope alone
+        if: failure() && steps.terminal.outcome == 'failure'
+        env:
+          PYTHONPATH: ${{ runner.temp }}/scoper-pty-deps
+          PYTHONUTF8: '1'
+        run: >-
+          python validation/picker_tui.py installed/scoper.nvim plenary telescope
+          target/release/${{ matrix.cli }} target/release/${{ matrix.library }}
+          --telescope-only > telescope-control.json
       - name: Preserve terminal samples and failed screens
         if: success() || failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: terminal-latency-${{ runner.os }}-${{ runner.arch }}
-          path: terminal-latency.json
+          path: |
+            terminal-latency.json
+            telescope-control.json
           if-no-files-found: ignore
 
   release:

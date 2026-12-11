@@ -161,7 +161,10 @@ if __name__ == "__main__":
     for key in ("runtime", "plenary", "telescope", "cli", "library"):
         parser.add_argument(key, type=lambda p: Path(p).resolve())
     parser.add_argument("--pairs", type=int, default=25)
+    parser.add_argument("--telescope-only", action="store_true",
+                        help="replay the same inputs using Telescope directly, without loading Scoper")
     args = vars(parser.parse_args())
+    telescope_only = args.pop("telescope_only")
     pairs = args.pop("pairs")
     if pairs < 1:
         parser.error("expected at least one pair")
@@ -178,10 +181,11 @@ if __name__ == "__main__":
             (parent / f"{label}-unit-{i}.c").write_text(token)
         args["python"] = sys.executable
         args["delayed_rg"] = Path(__file__).resolve()
-        samples = {"legacy": [], "rust": []}
+        modes = ["telescope"] if telescope_only else ["legacy", "rust"]
+        samples = {mode: [] for mode in modes}
         failures = []
         for i in range(pairs):
-            for mode in (("rust", "legacy") if i % 2 else ("legacy", "rust")):
+            for mode in (reversed(modes) if i % 2 else modes):
                 timings, error = sample(root, base / f"{mode}-{i}", mode, args)
                 samples[mode].append(timings)
                 if error is not None:
