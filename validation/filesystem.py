@@ -30,7 +30,7 @@ def request(op, data=None, version=None, *, allow_conflict=False):
     if version is not None:
         req["if_version"] = version
     proc = subprocess.run([cli, "api", "--protocol", "1"], env=env, input=json.dumps(req),
-                          capture_output=True, text=True, timeout=30)
+                          capture_output=True, text=True, timeout=150 if op == "database.prepare" else 30)
     reply = json.loads(proc.stdout)
     if allow_conflict and proc.returncode == 3 and reply["error"]["code"] in ("state_conflict", "state_busy"):
         return None

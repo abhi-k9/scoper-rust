@@ -49,11 +49,15 @@ for item in state recovery database; do
   python3 validation/filesystem.py "$cli" "$mnt" "$item" seed "$stage/$item.json"
   if [[ $protocol == nfs && $item == database ]]; then
     # Capture which filesystem operation blocked if the server stalls.
-    strace -f -ttT -o "$stage/publication.trace" python3 validation/filesystem.py \
+    strace -ff -ttT -o "$stage/publication.trace" python3 validation/filesystem.py \
       "$cli" "$mnt" "$item" ack "$stage/$item.json" || {
-        tail -100 "$stage/publication.trace"
+        for trace in "$stage"/publication.trace.*; do
+          if grep -q 'execve(".*fixture-bin/scoper"' "$trace"; then tail -60 "$trace"; fi
+        done
         exit 1
       }
+    # Include slow syscalls in the log even if publication eventually completes.
+    awk '/<[1-9][0-9]*\.[0-9]+>$/ { print }' "$stage"/publication.trace.*
   else
     python3 validation/filesystem.py "$cli" "$mnt" "$item" ack "$stage/$item.json"
   fi
