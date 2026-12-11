@@ -127,11 +127,13 @@ def sample(root, profile, mode, paths):
             until(lambda text: "> SecondNeedle" in text and eligible(text, ("beta",))
                   and "alpha-unit-" not in text, "retyped grep")
             cancel("cancel retyped grep")
-            # Hold the second query's real rg process before it can emit anything.
+            # Cancel with a real, eligible rg row waiting at the output boundary.
             send("C")
             until(lambda text: (profile / "pending").exists(), "pending rg")
             cancel("cancel pending grep")
             send("G")
+            until(lambda text: "Grep [default]" in text and "> FirstNeedle" in text,
+                  "reopen prompt", ("beta-unit-",))
             (profile / "release").touch()
             until(lambda text: eligible(text, ("alpha",)), "reopen grep", ("beta-unit-",))
             until_time = time.perf_counter() + 0.15
@@ -147,13 +149,24 @@ def sample(root, profile, mode, paths):
 
 
 if __name__ == "__main__" and sys.argv[1:2] == ["--delayed-rg"]:
-    Path(os.environ["SCOPER_TUI_PENDING"]).touch()
-    deadline = time.monotonic() + 10
-    while not Path(os.environ["SCOPER_TUI_RELEASE"]).exists():
-        if time.monotonic() >= deadline:
-            raise SystemExit("release marker timed out")
-        time.sleep(0.01)
-    os.execv(shutil.which("rg"), ["rg", *sys.argv[2:]])
+    with subprocess.Popen([shutil.which("rg"), *sys.argv[2:]], stdout=subprocess.PIPE) as rg:
+        with rg.stdout as output:
+            buffered = []
+            for line in output:
+                buffered.append(line)
+                if b"beta-unit-" in line:
+                    break
+            else:
+                raise SystemExit("expected an eligible result for the pending query")
+            Path(os.environ["SCOPER_TUI_PENDING"]).touch()
+            deadline = time.monotonic() + 10
+            while not Path(os.environ["SCOPER_TUI_RELEASE"]).exists():
+                if time.monotonic() >= deadline:
+                    raise SystemExit("release marker timed out")
+                time.sleep(0.01)
+            sys.stdout.buffer.writelines(buffered)
+            shutil.copyfileobj(output, sys.stdout.buffer)
+        raise SystemExit(rg.wait())
 
 
 if __name__ == "__main__":

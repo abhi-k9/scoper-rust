@@ -27,6 +27,8 @@ The worker streams and validates a single row at a time with a 16 MiB per-row li
 
 Each standalone prepare request revalidates its source and uses immutable objects. The Neovim integration retains the pinned host's inexpensive metadata check for interactive warm requests. Treat the cache and its parent directories as trusted per-user storage. The digest is SHA-256 of the emitted database bytes. Reordering JSON object keys within a retained row produces a different object, even when clangd sees equivalent commands. Repeated preparation of the same bytes reuses the object. Standalone clients should use the returned directory. The matched Neovim adapter compares digests to report changes, and its warm lookup reconstructs `objects/<digest>` from the manifest. This layout is part of their shared cache contract. A reordered row can therefore cause another preparation or LSP refresh. UTF-8 paths and local filesystem atomic publication are the supported contract here.
 
+On a freshly mounted NFSv4.2 export, one nonblocking lock request took 57 seconds inside the kernel before succeeding. The worker's userspace contention timer starts before the request, but cannot interrupt a filesystem syscall. [Mount options and publication check](../validation/editor-0.1.1/rollout/README.md#filesystem-validation).
+
 ## Try the Neovim cold worker
 
 Add this repository's adapters/neovim directory and the pinned Scoper plugin to runtimepath. Install the worker from trusted local configuration with an absolute path to the built library. Use the platform's libscoper_nvim.so, libscoper_nvim.dylib or scoper_nvim.dll.
@@ -51,7 +53,7 @@ The Linux measurement interleaved 25 runs of each worker on each project. Every 
 | 65,536 | 24,576 | Pinned Lua | 1,744.33 | 2,006.32 | 0.289 | 0.422 |
 | 65,536 | 24,576 | Rust | 172.12 | 214.15 | 0.255 | 0.730 |
 
-Cold p95 met both provisional budgets. The existing warm path exceeded the 0.21 ms target for both workers on this host, with a higher large-fixture p95 for Rust. Warm latency remains a release gate. These measurements cover local Linux storage. WSL, network shares, power-loss durability and release-platform latency remain open. [Small samples](../validation/stage3c/linux-8192.json) · [Large samples](../validation/stage3c/linux-65536.json)
+Cold p95 met both provisional budgets. The existing warm path exceeded the 0.21 ms target for both workers on this host, with a higher large-fixture p95 for Rust. Warm latency remains a release gate. These measurements cover local Linux storage. The [native rollout measurements](../validation/editor-0.1.1/rollout/README.md) cover additional release platforms and filesystem cases. [Small samples](../validation/stage3c/linux-8192.json) · [Large samples](../validation/stage3c/linux-65536.json)
 
 In three separate Linux memory runs on the 65,536-row fixture, the highest sampled aggregate RSS was 20.0 MiB for the native pipeline and 120.6 MiB for the pinned pipeline. The sampler sums the editor and child processes, counting shared pages in both, and can miss peaks between samples. Set SCOPER_SAMPLE_RSS=1 when running the benchmark on Linux to reproduce it. [Memory samples](../validation/stage3c/linux-memory.json)
 
