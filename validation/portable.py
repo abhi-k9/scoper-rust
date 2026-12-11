@@ -13,7 +13,7 @@ import time
 ORACLE = Path(__file__).with_name("matcher_oracle.lua").resolve()
 
 
-def exercise(executable, reference, nvim, library):
+def exercise(executable, reference, nvim, library, query_reference):
     with TemporaryDirectory(prefix="scoper test ") as temp:
         base = Path(temp).resolve()
         root = base / "repo"
@@ -47,6 +47,7 @@ def exercise(executable, reference, nvim, library):
         )]
         if os.name == "nt":
             paths += [r"C:\Root\Thing.cpp", r"\\server\share\work\x.cpp", r"\\?\C:\Root\thing.cpp"]
+        paths += ["src/[ab].c/other.h", "src/a.c", str(outside / "skip.c")]
         paths += ["src/../src/x.cpp", str(root / "src" / "x.cpp"), "missing/x.cpp"]
         paths.extend(["src", "src/deep", "linked/sub/ghost.cpp", "src/[1].cpp", "src/1.cpp",
                       "other", "src/[unfinished", "src/deep/generated", str(outside), str(outside / "sub")])
@@ -60,6 +61,7 @@ def exercise(executable, reference, nvim, library):
         cases += [([pattern], [], True) for pattern in patterns]
         cases += [(rng.sample(patterns, rng.randrange(5)), rng.sample(excludes, rng.randrange(4)), True)
                   for _ in range(40)]
+        cases += [(["src/[ab].c"], [], True), ([str(outside / "skip.c")], ["skip.c"], True)]
         cases.extend([([str(outside), str(outside / "sub")], ["sub/generated"], True),
                       ([str(outside / "sub"), str(outside)], ["sub/generated"], True)])
         if os.name == "nt":
@@ -89,12 +91,20 @@ def exercise(executable, reference, nvim, library):
                 requests.append(dict(protocol=1, id=str(len(requests)), op=op,
                                      project_root=str(root), input=payload))
         source = base / "queries.json"
-        source.write_text(json.dumps(requests), encoding="utf-8")
-        expected = json.loads(subprocess.check_output(
-            [str(nvim), "--headless", "--noplugin", "-i", "NONE", "-u", "NONE", "-l",
-             str(ORACLE), str(reference / "scoper.nvim"), str(source),
-             str(ORACLE.parent.parent / "adapters/neovim"), str(library)], cwd=base, env=editor_env, timeout=25))
-        for request, answer in zip(requests, expected, strict=True):
+        answers = {}
+        # The CLI retains the protocol-v1 query root when normalization cancels
+        # a wildcard. Membership follows the newer reviewed editor semantics.
+        for query_only, oracle in ((False, reference), (True, query_reference)):
+            batch = [r for r in requests if (r["op"] == "scope.query") == query_only]
+            source.write_text(json.dumps(batch), encoding="utf-8")
+            replies = json.loads(subprocess.check_output(
+                [str(nvim), "--headless", "--noplugin", "-i", "NONE", "-u", "NONE", "-l",
+                 str(ORACLE), str(oracle / "scoper.nvim"), str(source),
+                 str(ORACLE.parent.parent / "adapters/neovim"), str(library)],
+                cwd=base, env=editor_env, timeout=25))
+            answers.update((r["id"], reply) for r, reply in zip(batch, replies, strict=True))
+        for request in requests:
+            answer = answers[request["id"]]
             response = call(cmd, json.dumps(request).encode())
             assert response == dict(protocol=1, id=request["id"], ok=True, result=answer), (request, response, answer)
 
@@ -122,5 +132,7 @@ if __name__ == "__main__":
     parser.add_argument("reference", type=Path)
     parser.add_argument("--nvim", default="nvim")
     parser.add_argument("--library", required=True, type=Path)
+    parser.add_argument("--query-reference", type=Path, required=True, help="original protocol-v1 reference")
     args = parser.parse_args()
-    exercise(args.executable.resolve(), args.reference.resolve(), args.nvim, args.library.resolve(strict=True))
+    exercise(args.executable.resolve(), args.reference.resolve(), args.nvim, args.library.resolve(strict=True),
+             args.query_reference.resolve())

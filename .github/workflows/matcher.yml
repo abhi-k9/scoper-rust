@@ -44,8 +44,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: abhi-k9/nvim-config
-          ref: ee2ff8503890bb6431edef6aff05fb7e2a2006ed
-          path: stage5-host
+          ref: ee283d9090c510f309c640e8ca31c083aad461d7
+          path: editor-source
           persist-credentials: false
       - name: Package matched offline CLI and Neovim library
         env:
@@ -54,7 +54,7 @@ jobs:
           cargo +1.100.1 fetch --locked
           python packaging/archive.py target/release/${{ matrix.cli }} dist --library target/release/${{ matrix.library }}
       - name: Exercise extracted CLI and paired Neovim installation
-        run: python validation/archive.py dist stage5-host
+        run: python validation/archive.py dist editor-source
       - name: Check native shell quoting
         if: runner.os == 'Windows'
         shell: pwsh
@@ -77,7 +77,7 @@ jobs:
       - run: python validation/recovery.py target/release/${{ matrix.cli }}
       - run: python validation/state.py target/release/${{ matrix.cli }} reference
       - run: >
-          python validation/portable.py target/release/${{ matrix.cli }} reference
+          python validation/portable.py target/release/${{ matrix.cli }} editor-source --query-reference reference
           --library target/release/${{ matrix.library }}
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -88,6 +88,21 @@ jobs:
       - name: Use physical temporary directory for the reference fixtures
         if: runner.os == 'macOS'
         run: python -c "import os,pathlib; print('TMPDIR=' + str(pathlib.Path(os.environ['TMPDIR']).resolve()))" >> "$GITHUB_ENV"
+      - name: Install the independent editor runtime from pinned offline sources
+        run: python packaging/editor/install.py installed/scoper.nvim --source editor-source
+      - name: Standalone editor suites with both backends
+        if: runner.os == 'Linux'
+        run: >-
+          python validation/editor_specs.py installed/scoper.nvim editor-source plenary
+          target/release/${{ matrix.cli }} target/release/${{ matrix.library }}
+      - name: Paired editor latency and output validation
+        run: >-
+          python validation/paired.py installed target/release/${{ matrix.cli }}
+          target/release/${{ matrix.library }} > editor-latency.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: editor-latency-${{ runner.os }}-${{ runner.arch }}
+          path: editor-latency.json
       - name: Pinned Neovim specs with Rust callbacks
         shell: bash
         run: |

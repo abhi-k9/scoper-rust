@@ -1,6 +1,10 @@
 # Scoper
 
-Download the standalone CLI and matched Neovim library for Linux x64, macOS arm64, or Windows x64. [Release downloads](https://github.com/abhi-k9/scoper/releases/latest) · [Install and try a scoped file picker](docs/releases/v0.1.0.md)
+Scoper manages named project scopes for file searches, grep and clangd compilation databases. The standalone CLI runs offline on Linux x64, macOS arm64 and Windows x64. [Released downloads](https://github.com/abhi-k9/scoper-rust/releases/latest) · [CLI guide](docs/cli.md)
+
+The 0.1.1 source includes an independent Neovim installation. Its installer assembles the reviewed plugin in a separate directory and preserves the bundled Neovim configuration. Use the CLI and library from the same build. The published 0.1.0 archives predate the installer. [Installation, upgrade and rollback](docs/neovim.md)
+
+## Historical milestones
 
 **Stage 6 review adds guarded state and database recovery and matched offline editor artifacts.** Rust is opt-in. [Recovery and validation report](docs/stage6.md)
 

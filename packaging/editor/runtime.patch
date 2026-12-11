@@ -1,0 +1,173 @@
+diff --git a/lua/scoper/backend.lua b/lua/scoper/backend.lua
+index d65f0e2..e51a399 100644
+--- a/lua/scoper/backend.lua
++++ b/lua/scoper/backend.lua
+@@ -3,25 +3,8 @@
+ local M = { name = "legacy" }
+ local configured
+ 
+--- v0.1.0 treats glob spellings as additional literal directories and uses
+--- a different exclusion base for individually included external files.
+--- Keep matching and database filtering on the same semantics for these scopes.
+-local function supported(root, scope)
+-  local path = require("scoper.path")
+-  for _, entry in ipairs(scope.include or {}) do
+-    if path.is_glob(entry) then return false end
+-    if
+-      #(scope.exclude or {}) > 0
+-      and not path.key_under(path.key(path.absolute(entry, root)), path.key(root))
+-    then
+-      return false
+-    end
+-  end
+-  return true
+-end
+-
+-function M.worker_for(root, scope)
+-  if M.worker and supported(root, scope) then return M.worker end
++function M.worker_for()
++  return M.worker
+ end
+ 
+ local function discover(opts)
+@@ -57,9 +40,9 @@ local function discover(opts)
+   local version = assert(call({ exe, "version", "--json" }))
+   assert(vim.tbl_contains(version.protocols, 1), "expected protocol 1")
+   assert(
+-    version.version == "0.1.0"
++    version.version == "0.1.1"
+       and vim.tbl_contains(version.state_replace_options or {}, "editor_fields_only"),
+-    "install the Stage 5 CLI with lossless editor transactions"
++    "install the matched Scoper 0.1.1 CLI"
+   )
+   for _, op in ipairs({ "scope.match", "scope.excluded_directory", "state.read", "state.replace" }) do
+     assert(vim.tbl_contains(version.capabilities, op), "missing capability " .. op)
+@@ -89,6 +72,17 @@ local function discover(opts)
+       and not native.matches("src/ignored/x.c"),
+     "matched CLI/library with the Stage 5 literal-root fix required"
+   )
++  -- Reject an older library paired with a compatible executable.
++  local outside = vim.fs.joinpath(vim.fs.dirname(root), "scoper-probe-external.c")
++  local edge = { enabled = true, definition = { include = { "src/[ab].c", outside }, exclude = { "scoper-probe-external.c" } } }
++  local paths = { "src/a.c", "src/[ab].c/unrelated.h", outside }
++  local expected = { true, false, false }
++  local predicate = capture(root, edge).matches
++  local decision = assert(api(root, "scope.match", { snapshot = edge, paths = paths }))
++  assert(vim.deep_equal(decision.matches, expected), "incompatible CLI matcher")
++  for i, path in ipairs(paths) do
++    assert(predicate(path) == expected[i], "incompatible native matcher")
++  end
+   local worker = require("scoper.native_worker")(lib)
+   assert(
+     vim.tbl_contains(version.capabilities, "state.recovery-plan")
+@@ -97,9 +91,7 @@ local function discover(opts)
+   )
+   local state_api = require("scoper.native_transaction")(lib)
+   M.state_api, M.recovery = state_api, true
+-  M.capture = function(cwd, snapshot)
+-    if supported(cwd, snapshot.definition) then return capture(cwd, snapshot) end
+-  end
++  M.capture = capture
+   M.api, M.worker, M.library, M.name = api, worker, library, "rust"
+ end
+ 
+diff --git a/lua/scoper/pipeline.lua b/lua/scoper/pipeline.lua
+index 6d14348..b9af5c3 100644
+--- a/lua/scoper/pipeline.lua
++++ b/lua/scoper/pipeline.lua
+@@ -22,9 +22,8 @@ function M.resolve(context)
+   if selected then
+     opts.path, opts.resolver = selected, nil
+   end
+-  context = context
+-    or (State.snapshot and State.snapshot())
+-    or { root = State.root(), scope = State.active_name() }
++  -- Only user resolvers consume a context snapshot.
++  if opts.resolver and not context then context = State.snapshot() end
+   local ok, result =
+     pcall(Database.resolve, State.root(), opts, context, (config().lsp or {}).mode == nil)
+   local selection = ok and result
+@@ -60,16 +59,21 @@ end
+ -- different includes/excludes under the same name; their clangd clients
+ -- must never watch a shared file that either instance can overwrite.
+ -- ---------------------------------------------------------------------------
++local last_cache_dir
+ local function cache_dir(fingerprint)
+   -- Same identity as store.lua's state path: util.cwd_hash of Path.key(root)
+   -- (case-insensitive on Windows), so the state file and this cache
+   -- always agree on which project they belong to.
+-  local hash = Util.cwd_hash(Path.key(State.root()))
++  local cache, root, name = vim.fn.stdpath("cache"), State.root(), State.active_name()
++  if last_cache_dir and last_cache_dir.cache == cache and last_cache_dir.root == root
++    and last_cache_dir.name == name and last_cache_dir.fingerprint == fingerprint then
++    return last_cache_dir.path
++  end
++  local hash = Util.cwd_hash(Path.key(root))
+   -- Preserve readable cache paths for ordinary names. Legacy logical names
+   -- such as CON or frontend. must remain loadable, but Windows rejects those
+   -- components (including device names with extensions); long names also
+   -- exceed the component limit on Unix. Encode only those cache components.
+-  local name = State.active_name()
+   local scope = name:gsub("[^%w_%-%.]", "_")
+   local stem = (scope:match("^[^%.]+") or ""):upper()
+   if
+@@ -84,9 +88,9 @@ local function cache_dir(fingerprint)
+   then
+     scope = "scope-" .. vim.fn.sha256(name):sub(1, 32)
+   end
+-  return Path.normalize(
+-    vim.fn.stdpath("cache") .. "/scoper/" .. hash .. "/" .. scope .. "/" .. fingerprint:sub(1, 32)
+-  )
++  local path = Path.normalize(cache .. "/scoper/" .. hash .. "/" .. scope .. "/" .. fingerprint:sub(1, 32))
++  last_cache_dir = { cache = cache, root = root, name = name, fingerprint = fingerprint, path = path }
++  return path
+ end
+ 
+ local function read_json(path)
+@@ -160,7 +164,7 @@ function prepare(opts, selection)
+   end
+   selection = selection or M.resolve()
+   local cc = selection.path
+-  local scope = vim.deepcopy(State.active_scope())
++  local scope = State.active_scope()
+   local scoped = mode == "filtered"
+     and State.is_enabled()
+     and scope
+@@ -199,7 +203,7 @@ function prepare(opts, selection)
+   -- too so the skip path can report the same message as a real run.
+   -- -------------------------------------------------------------------
+   local fingerprint = vim.fn.sha256(vim.json.encode({
+-    require("scoper.backend").worker_for(State.root(), scope) and "rust-1" or 7,
++    require("scoper.backend").worker_for(State.root(), scope) and "rust-2" or 7,
+     Path.key(State.root()),
+     cc,
+     mode,
+@@ -271,7 +275,7 @@ function prepare(opts, selection)
+       kind = copy and "copy" or "filter",
+       context = M.context_key(selection),
+       root = State.root(),
+-      scope = { include = scope.include, exclude = scope.exclude },
++      scope = vim.deepcopy({ include = scope.include, exclude = scope.exclude }),
+       out_dir = out_dir,
+       -- The inputs that produced the output (see the cache block above).
+       meta = {
+diff --git a/lua/scoper/scope.lua b/lua/scoper/scope.lua
+index 5a4ab2e..7d0f95d 100644
+--- a/lua/scoper/scope.lua
++++ b/lua/scoper/scope.lua
+@@ -19,9 +19,14 @@ end
+ -- Only the include expression supplies glob syntax. Its project directory
+ -- may itself contain brackets, so keep the literal ancestor out of the glob.
+ local function include_region(entry, root)
+-  if not Path.is_glob(entry) then return Path.absolute(entry, root) end
+   local pattern = Path.normalize(entry)
+   local first = pattern:find("[%*%?%[{]")
++  while first and Path.is_absolute(pattern) and pattern:sub(first, first) == "[" do
++    local slash = pattern:find("/", first, true)
++    local component = pattern:sub(first, slash and slash - 1 or -1)
++    if component:find("[%*%?{]") or not vim.uv.fs_stat(pattern:sub(1, slash and slash - 1 or -1)) then break end
++    first = slash and pattern:find("[%*%?%[{]", slash + 1)
++  end
+   if not first then return Path.absolute(pattern, root) end
+   local prefix = pattern:sub(1, first - 1):match("^.*/")
+     or (Path.is_windows and pattern:match("^%a:"))

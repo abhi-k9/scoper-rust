@@ -26,8 +26,14 @@ with TemporaryDirectory(prefix="scoper offline install ") as temp:
         assert manifest["cli"] == binary.name
         for artifact in (binary, library):
             assert hashlib.sha256(artifact.read_bytes()).hexdigest() == manifest["sha256"][artifact.name]
+        project = Path(temp) / "editor install"
+        project.mkdir()
+        plugin = project / "scoper.nvim"
+        subprocess.run([sys.executable, install / "editor/install.py", plugin,
+                        "--source", host], check=True)
+        fixture = host / "scoper.nvim/tests/fixtures/portable_backend.lua"
         for mode in ("legacy", "rust", "missing-cli", "missing-library", "incompatible", "incompatible-abi"):
             subprocess.run(["nvim", "--headless", "--clean", "-i", "NONE", "-l",
-                            "scoper.nvim/tests/fixtures/portable_backend.lua", mode, binary, library],
-                           cwd=host, check=True, timeout=60)
+                            fixture, mode, binary, library],
+                           cwd=project, check=True, timeout=60)
     subprocess.run([sys.executable,Path(__file__).with_name("cli.py"),binary],check=True)

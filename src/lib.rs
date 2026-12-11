@@ -30,9 +30,15 @@ pub struct Query {
     pub excludes: Vec<String>,
 }
 
+enum IncludePattern {
+    Literal,
+    Glob(Glob),
+    Invalid,
+}
+
 struct Include {
-    literal: String,
-    pattern: Option<Glob>,
+    pattern: IncludePattern,
+    search_root: String,
     region: String,
 }
 
@@ -135,7 +141,27 @@ pub fn validate_path(s: &str) -> Result<(), String> {
 // directory. The project root itself may legally contain glob metacharacters.
 fn include_parts(entry: &str, root: &str, windows: bool) -> (String, Option<String>) {
     let normalized = normalize(entry, windows);
-    let Some(first) = normalized.find(['*', '?', '[', '{']) else {
+    // An explicitly absolute include can identify a real bracket-named directory.
+    // Resolve the ambiguity once when capturing the scope, never per candidate.
+    let mut start = 0;
+    let first = loop {
+        let Some(i) = normalized[start..].find(['*', '?', '[', '{']) else {
+            break None;
+        };
+        let i = start + i;
+        let end = normalized[i..]
+            .find('/')
+            .map_or(normalized.len(), |n| i + n);
+        if normalized.as_bytes()[i] != b'['
+            || !absolute(&normalized, windows)
+            || normalized[i..end].contains(['*', '?', '{'])
+            || !std::path::Path::new(&normalized[..end]).exists()
+        {
+            break Some(i);
+        }
+        start = end;
+    };
+    let Some(first) = first else {
         return (resolve(entry, root, windows), None);
     };
     let split = normalized[..first]
@@ -185,22 +211,28 @@ impl Matcher {
         let mut excludes = Vec::new();
         for entry in &definition.include {
             validate_path(entry)?;
-            let literal = aliases.key(resolve(entry, &root, windows), windows);
             let (region, suffix) = include_parts(entry, &root, windows);
+            // Keep the protocol-v1 traversal root for expressions like */../src.
+            let search_root = if suffix.is_none()
+                && path::has_glob(entry)
+                && !path::has_glob(&normalize(entry, windows))
+            {
+                resolve("..", &region, windows)
+            } else {
+                region.clone()
+            };
             let region = aliases.key(region, windows);
             let pattern = if let Some(suffix) = suffix {
                 match Glob::new(&suffix, &mut budget) {
-                    Ok(glob) => Some(glob),
-                    // A legacy include can be a real literal name with unmatched
-                    // brackets. It still has its ordinary path-prefix behavior.
-                    Err(GlobError::Syntax(_)) => None,
+                    Ok(glob) => IncludePattern::Glob(glob),
+                    Err(GlobError::Syntax(_)) => IncludePattern::Invalid,
                     Err(e) => return Err(e.into()),
                 }
             } else {
-                None
+                IncludePattern::Literal
             };
             includes.push(Include {
-                literal,
+                search_root,
                 pattern,
                 region,
             });
@@ -249,24 +281,26 @@ impl Matcher {
         }
         let mut admitted = false;
         for include in &self.includes {
-            let literal = relative_bytes(abs, include.literal.as_bytes());
-            let by_glob = include.pattern.as_ref().is_some_and(|p| {
-                relative_bytes(abs, include.region.as_bytes())
-                    .is_some_and(|suffix| suffix != b"." && p.matches(suffix))
-            });
-            if literal.is_none() && !by_glob {
+            let Some(relative) = relative_bytes(abs, include.region.as_bytes()) else {
                 continue;
-            }
+            };
+            let external = match &include.pattern {
+                IncludePattern::Glob(glob) if relative != b"." && glob.matches(relative) => {
+                    relative
+                }
+                IncludePattern::Literal if relative == b"." => {
+                    abs.rsplit(|b| *b == b'/').next().unwrap_or(abs)
+                }
+                IncludePattern::Literal => relative,
+                _ => continue,
+            };
             if self.excludes.is_empty() {
                 return true;
             }
             if let Some(rel) = project {
                 return allowed(rel);
             }
-            if literal.is_some_and(|rel| !allowed(rel))
-                || (by_glob
-                    && !allowed(relative_bytes(abs, include.region.as_bytes()).unwrap_or(abs)))
-            {
+            if !allowed(external) {
                 return false;
             }
             admitted = true;
@@ -373,21 +407,16 @@ impl Matcher {
         result.excludes.clone_from(&self.definition.exclude);
         let mut roots = Vec::new();
         let mut seen = HashSet::new();
-        let entries: Vec<&str> = if self.definition.include.is_empty() {
-            vec!["."]
-        } else {
-            self.definition.include.iter().map(String::as_str).collect()
-        };
-        for entry in entries {
-            let (region, pattern) = include_parts(entry, &self.root, self.windows);
-            // Protocol v1 searches the parent if normalization cancels the
-            // original wildcard, e.g. */../src. The host supplies its own roots.
-            let region = if pattern.is_none() && path::has_glob(entry) {
-                resolve("..", &region, self.windows)
-            } else {
-                region
-            };
-            let root = region.as_str();
+        let entries = self.definition.include.iter().map(String::as_str).zip(
+            self.includes
+                .iter()
+                .map(|include| include.search_root.as_str()),
+        );
+        for (entry, root) in entries.chain(
+            self.includes
+                .is_empty()
+                .then_some((".", self.root.as_str())),
+        ) {
             if std::fs::metadata(root).is_ok_and(|m| m.is_dir() || m.is_file()) {
                 if seen.insert(if self.windows {
                     root.to_ascii_lowercase()
@@ -427,6 +456,48 @@ mod tests {
         assert!(!m.matches("/repoa/src/a.c"));
         assert!(m.excluded_directory("/repo[ab]/docs"));
         assert!(!m.excluded_directory("/repo[ab]/src"));
+    }
+
+    #[test]
+    fn valid_globs_do_not_also_admit_their_literal_spelling() {
+        let matcher = Matcher::compile_for("/repo", snapshot(&["src/[ab].c"], &[]), false).unwrap();
+        assert!(matcher.matches("src/a.c"));
+        assert!(!matcher.matches("src/[ab].c/other.h"));
+        assert!(!matcher.matches("src/[ab].c"));
+    }
+
+    #[test]
+    fn individual_external_file_uses_its_basename_for_exclusions() {
+        for includes in [["/lib/skip.c", "/lib"], ["/lib", "/lib/skip.c"]] {
+            let matcher =
+                Matcher::compile_for("/repo", snapshot(&includes, &["/skip.c"]), false).unwrap();
+            assert!(!matcher.matches("/lib/skip.c"));
+            assert!(matcher.matches("/lib/ok.c"));
+        }
+        let matcher =
+            Matcher::compile_for("/repo", snapshot(&["/lib/skip.c"], &["skip.c"]), false).unwrap();
+        assert!(!matcher.matches("/lib/skip.c"));
+    }
+
+    #[test]
+    fn existing_absolute_bracket_components_are_captured_once() {
+        let tmp = tempfile::tempdir().unwrap();
+        let project = tmp.path().join("project");
+        let literal = tmp.path().join("ext[ab]");
+        std::fs::create_dir(&literal).unwrap();
+        let pattern = literal.join("*.c");
+        let matcher = Matcher::compile(
+            project.to_str().unwrap(),
+            snapshot(&[pattern.to_str().unwrap()], &[]),
+        )
+        .unwrap();
+        assert_eq!(
+            matcher.query().roots.unwrap(),
+            [normalize(literal.to_str().unwrap(), cfg!(windows))]
+        );
+        std::fs::remove_dir(&literal).unwrap();
+        assert!(matcher.matches(literal.join("a.c").to_str().unwrap()));
+        assert!(!matcher.matches(tmp.path().join("exta/a.c").to_str().unwrap()));
     }
 
     #[test]
