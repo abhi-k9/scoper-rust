@@ -1,6 +1,7 @@
 //! Captured scope membership and query planning, independent of any editor.
 mod glob;
 mod path;
+mod publication;
 
 use glob::{Glob, GlobError};
 use path::{Aliases, absolute, normalize, resolve};

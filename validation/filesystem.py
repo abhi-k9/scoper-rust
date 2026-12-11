@@ -72,6 +72,7 @@ else:
         assert result["exists"] and result["state"] == receipt["state"] and result["version"] == receipt["version"], result
         if args.case == "recovery":
             assert Path(receipt["backup"]).read_bytes() == broken
+        assert request("scope.create", {"name": "after-reopen"}, receipt["version"])["persisted"]
     else:
         assert source.read_bytes() == json.dumps(rows).encode()
         data = (Path(receipt["directory"]) / "compile_commands.json").read_bytes()

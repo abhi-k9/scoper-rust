@@ -1,4 +1,5 @@
 use super::*;
+use crate::publication::{create_private_dir, sync_parent};
 use std::fs::{self, OpenOptions};
 use std::io::{ErrorKind, Read, Write};
 
@@ -6,6 +7,15 @@ pub(super) fn io(e: std::io::Error) -> Error {
     ("io_error", e.to_string())
 }
 pub(super) fn read(path: &Path, limit: u64) -> Result<Option<Vec<u8>>> {
+    match read_once(path, limit) {
+        // Opening a CIFS file can revalidate attributes cached by the initial stat.
+        // A retry must pass the complete set of consistency checks independently.
+        Err(("state_conflict", _)) => read_once(path, limit),
+        result => result,
+    }
+}
+
+fn read_once(path: &Path, limit: u64) -> Result<Option<Vec<u8>>> {
     let meta = match fs::symlink_metadata(path) {
         Ok(m) => m,
         Err(e) if e.kind() == ErrorKind::NotFound => return Ok(None),
@@ -52,7 +62,7 @@ pub(super) fn write(path: &Path, bytes: &[u8]) -> Result<()> {
     tmp.write_all(bytes).map_err(io)?;
     tmp.as_file().sync_all().map_err(io)?;
     tmp.persist(path).map_err(|e| io(e.error))?;
-    Ok(())
+    sync_parent(path).map_err(io)
 }
 
 pub(super) struct Lock {
@@ -62,14 +72,7 @@ pub(super) struct Lock {
 impl Lock {
     pub(super) fn acquire(file: &Path) -> Result<Self> {
         let parent = file.parent().unwrap();
-        let mut dirs = fs::DirBuilder::new();
-        dirs.recursive(true);
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::DirBuilderExt;
-            dirs.mode(0o700);
-        }
-        dirs.create(parent).map_err(io)?;
+        create_private_dir(parent).map_err(io)?;
         let path = file.with_added_extension("lock");
         let staging = tempfile::Builder::new()
             .prefix(".scoper-lock-")
@@ -97,12 +100,28 @@ impl Lock {
         }
         Ok(Self { path, owner })
     }
+
+    pub(super) fn release(mut self) -> Result<()> {
+        self.remove().map_err(io)?;
+        sync_parent(&self.path).map_err(io)
+    }
+
+    fn remove(&mut self) -> std::io::Result<()> {
+        if !self.owner.is_empty() {
+            fs::remove_file(self.path.join(&self.owner))?;
+            self.owner.clear();
+            // A waiting writer can atomically replace the now-empty directory.
+            match fs::remove_dir(&self.path) {
+                Err(e) if matches!(e.kind(), ErrorKind::DirectoryNotEmpty | ErrorKind::NotFound) => (),
+                result => result?,
+            }
+        }
+        Ok(())
+    }
 }
 impl Drop for Lock {
     fn drop(&mut self) {
-        if fs::remove_file(self.path.join(&self.owner)).is_ok() {
-            let _ = fs::remove_dir(&self.path);
-        }
+        let _ = self.remove();
     }
 }
 

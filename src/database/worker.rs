@@ -50,14 +50,7 @@ fn regular(path: &Path) -> Result<File> {
     Ok(f)
 }
 fn private_dir(path: &Path) -> Result<()> {
-    let mut dirs = fs::DirBuilder::new();
-    dirs.recursive(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::DirBuilderExt;
-        dirs.mode(0o700);
-    }
-    dirs.create(path).map_err(|e| {
+    crate::publication::create_private_dir(path).map_err(|e| {
         (
             "io_error",
             format!("cannot create filter cache at {}: {e}", path.display()),
@@ -373,6 +366,7 @@ pub(super) fn publish(cc: &Path, cache: &Path, matcher: Option<&Matcher>) -> Res
         tmp.persist_noclobber(&object)
             .map_err(|e| ("io_error", format!("publish cache object: {}", e.error)))?;
     }
+    crate::publication::sync_parent(&object).map_err(ioerr)?;
     current()?;
     Ok(
         json!({"kind":if matcher.is_some(){"filtered"}else{"selected"},"directory":directory,"source":cc,"digest":digest_id,"source_generation":generation,"kept":kept,"total":total}),

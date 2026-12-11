@@ -1,3 +1,4 @@
 # These installed assets are compared byte-for-byte on the release runner.
 packaging/editor/install.py text eol=lf
 *.patch text eol=lf whitespace=-blank-at-eol
+validation/wsl.sh text eol=lf

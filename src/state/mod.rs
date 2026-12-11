@@ -113,6 +113,22 @@ pub fn execute_with_legacy_dir(
     expected: Option<&str>,
     legacy_dir: Option<PathBuf>,
 ) -> Result<Value> {
+    let mut locks = Vec::with_capacity(2);
+    let result = transaction(root, op, input, expected, legacy_dir, &mut locks)?;
+    for lock in locks.into_iter().rev() {
+        lock.release()?;
+    }
+    Ok(result)
+}
+
+fn transaction(
+    root: &str,
+    op: &str,
+    input: Value,
+    expected: Option<&str>,
+    legacy_dir: Option<PathBuf>,
+    locks: &mut Vec<Lock>,
+) -> Result<Value> {
     if legacy_dir
         .as_ref()
         .is_some_and(|p| !p.is_absolute() || p.to_str().is_none())
@@ -165,16 +181,12 @@ pub fn execute_with_legacy_dir(
             | "database.prepare"
     );
     // All portable clients lock the destination first, then the legacy writer's lock.
-    let _portable_lock = if mutating {
-        Some(Lock::acquire(&target)?)
-    } else {
-        None
-    };
-    let _legacy_lock = if mutating {
-        legacy.as_deref().map(Lock::acquire).transpose()?
-    } else {
-        None
-    };
+    if mutating {
+        locks.push(Lock::acquire(&target)?);
+        if let Some(source) = &legacy {
+            locks.push(Lock::acquire(source)?);
+        }
+    }
     let marker_bytes = read(&marker_path, 1 << 20)?;
     let marker: Option<Marker> = marker_bytes
         .as_deref()
