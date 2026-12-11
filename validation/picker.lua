@@ -16,7 +16,10 @@ vim.g.scoper_picker = "telescope"
 local native_compile
 local scope = require("scoper.scope")
 local reference_compile = scope.compile
-if arg[4] then
+local backend
+if arg[4] == "installed" then
+  backend = { mode = assert(arg[5]), executable = assert(arg[6]), library = assert(arg[7]) }
+elseif arg[4] then
   vim.opt.runtimepath:prepend(arg[4])
   local compile = require("scoper.native").load(assert(arg[5]))
   native_compile = function(definition, cwd)
@@ -35,7 +38,8 @@ local function exercise()
     live_grep = { previewer = false },
   } })
   local scoper = require("scoper")
-  scoper.setup({ project = { root = root }, lsp = { mode = "disabled" } })
+  scoper.setup({ project = { root = root }, lsp = { mode = "disabled" }, backend = backend })
+  if backend then assert(require("scoper.backend").name == backend.mode) end
   scoper.add({ "src/**/*.cpp" })
   scoper.exclude({ "generated" })
   scoper.toggle()
@@ -59,13 +63,17 @@ local function exercise()
       for entry in picker.manager:iter() do
         local file = (entry.filename or entry.value):gsub("\\", "/")
         local number = assert(tonumber(file:match("^src/(%d+)%.cpp$")), file)
-        assert(number % 2 == 1 and not seen[number], file)
+        assert(number >= 1 and number <= 1024 and number % 2 == 1 and not seen[number], file)
         seen[number] = true
       end
       assert(vim.tbl_count(seen) == 512, "incomplete " .. op .. " results")
       require("telescope.actions").close(prompt)
     end
     return sample
+  end
+  if backend then
+    measure(reference_compile) -- warm Telescope on this editor and verify every result
+    return measure(reference_compile)
   end
   local reference, candidate = {}, {}
   for run = 1, 25 do
