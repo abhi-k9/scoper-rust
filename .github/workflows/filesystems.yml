@@ -57,7 +57,10 @@ jobs:
         with:
           distribution: Ubuntu-24.04
           wsl-version: 2
-      - run: wsl --list --verbose
+      - shell: pwsh
+        run: |
+          wsl --list --verbose
+          Get-Volume -DriveLetter (Get-Location).Drive.Name | Format-List DriveLetter,FileSystem
       - shell: wsl-bash {0}
         run: bash validation/wsl.sh write
       - run: wsl --shutdown
