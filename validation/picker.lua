@@ -76,6 +76,13 @@ local function exercise()
   end
   if backend then
     measure(reference_compile) -- warm Telescope on this editor and verify every result
+    if vim.fn.has("nvim-0.13") == 0 then
+      -- A pending iterator can resume after cancellation. It must see EOF
+      -- without registering another callback on a closed handle.
+      local pipe = require("telescope.async_job").LinesPipe()
+      pipe:close()
+      assert(pipe:read() == nil, "read resumed on a cancelled Telescope job")
+    end
     return measure(reference_compile)
   end
   local reference, candidate = {}, {}

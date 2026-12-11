@@ -57,12 +57,14 @@ fn read_once(path: &Path, limit: u64) -> Result<Option<Vec<u8>>> {
     }
     Ok(Some(bytes))
 }
-pub(super) fn write(path: &Path, bytes: &[u8]) -> Result<()> {
+// The transaction syncs the containing directory once after removing the
+// lock. Intermediate publications must be synced before publishing a marker.
+pub(super) fn replace_under_lock(path: &Path, bytes: &[u8]) -> Result<()> {
     let mut tmp = tempfile::NamedTempFile::new_in(path.parent().unwrap()).map_err(io)?;
     tmp.write_all(bytes).map_err(io)?;
     tmp.as_file().sync_all().map_err(io)?;
     tmp.persist(path).map_err(|e| io(e.error))?;
-    sync_parent(path).map_err(io)
+    Ok(())
 }
 
 pub(super) struct Lock {
@@ -87,7 +89,12 @@ impl Lock {
         let mut retries = 3;
         loop {
             match fs::rename(staging.path(), &path) {
-                Ok(()) => return Ok(Self { path, owner }),
+                Ok(()) => {
+                    // The directory now lives at the lock path. Disarm cleanup
+                    // so it cannot remove a new occupant of the staging name.
+                    let _ = staging.keep();
+                    return Ok(Self { path, owner });
+                }
                 Err(e)
                     if matches!(
                         e.kind(),
@@ -176,7 +183,7 @@ mod tests {
         }
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("state.json");
-        write(&path, b"original").unwrap();
+        fs::write(&path, b"original").unwrap();
         let lock = path.with_added_extension("lock");
         let mut child = Command::new(std::env::current_exe().unwrap())
             .args([
@@ -215,8 +222,8 @@ mod tests {
 
         fs::rename(&lock, dir.path().join("confirmed-abandoned.lock")).unwrap();
         let recovered = Lock::acquire(&path).unwrap();
-        write(&path, b"resumed").unwrap();
-        drop(recovered);
+        replace_under_lock(&path, b"resumed").unwrap();
+        recovered.release().unwrap();
         assert!(!lock.exists());
         assert_eq!(fs::read(&path).unwrap(), b"resumed");
     }

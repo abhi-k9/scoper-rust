@@ -10,7 +10,7 @@ use std::{
     env,
     path::{Path, PathBuf},
 };
-use storage::{Lock, read, write};
+use storage::{Lock, read, replace_under_lock};
 type Error = (&'static str, String);
 type Result<T> = std::result::Result<T, Error>;
 const STATE_LIMIT: u64 = 16 << 20;
@@ -287,7 +287,7 @@ fn transaction(
         if read(file, STATE_LIMIT)?.as_deref() != Some(original) {
             return Err(conflict("store changed since backup"));
         }
-        write(file, &encoded)?;
+        replace_under_lock(file, &encoded)?;
         return Ok(
             json!({"path":file,"exists":true,"state":state,"version":version(Some(&encoded)),"backup":backup}),
         );
@@ -334,11 +334,13 @@ fn transaction(
                 return Err(conflict("divergent migration destination"));
             }
             if !identical {
-                write(&target, src)?;
+                replace_under_lock(&target, src)?;
             }
             if read(&target, STATE_LIMIT)?.as_deref() != Some(src) {
                 return Err(conflict("migration verification failed"));
             }
+            // This includes a matching copy left by an interrupted migration.
+            crate::publication::sync_parent(&target).map_err(storage::io)?;
         }
         let marker = Marker {
             active: op == "state.migrate",
@@ -346,7 +348,7 @@ fn transaction(
             digest,
             generation: hash(format!("{:?}-{token}", std::time::SystemTime::now()).as_bytes()),
         };
-        write(&marker_path, &serde_json::to_vec(&marker).unwrap())?;
+        replace_under_lock(&marker_path, &serde_json::to_vec(&marker).unwrap())?;
         return Ok(json!({"active":marker.active}));
     }
     let mut outcomes = None;
@@ -514,7 +516,7 @@ fn transaction(
     }
     state["schema_version"] = json!(1);
     let encoded = encode(&state)?;
-    write(file, &encoded)?;
+    replace_under_lock(file, &encoded)?;
     let mut result = json!({"state":state,"version":version(Some(&encoded)),"persisted":true});
     if let Some(items) = outcomes {
         result["items"] = json!(items);

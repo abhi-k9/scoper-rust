@@ -109,6 +109,10 @@ jobs:
         run: command -v rg || brew install ripgrep
       - if: runner.os == 'Linux'
         run: command -v rg || (sudo apt-get update && sudo apt-get install -y ripgrep)
+      - name: Concurrent cold publication with both installed backends
+        run: |
+          python validation/baseline.py installed --installed legacy target/release/${{ matrix.cli }} target/release/${{ matrix.library }} --units 128 --runs 2 --pairs 8 --strict
+          python validation/baseline.py installed --installed rust target/release/${{ matrix.cli }} target/release/${{ matrix.library }} --units 128 --runs 2 --pairs 8 --strict
       - name: Paired editor latency and output validation
         run: >-
           python validation/paired.py installed target/release/${{ matrix.cli }}

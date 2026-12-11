@@ -1,5 +1,5 @@
 diff --git a/lua/scoper/backend.lua b/lua/scoper/backend.lua
-index d65f0e2..e51a399 100644
+index d65f0e2..d505015 100644
 --- a/lua/scoper/backend.lua
 +++ b/lua/scoper/backend.lua
 @@ -3,25 +3,8 @@
@@ -60,38 +60,102 @@ index d65f0e2..e51a399 100644
    local worker = require("scoper.native_worker")(lib)
    assert(
      vim.tbl_contains(version.capabilities, "state.recovery-plan")
-@@ -97,9 +91,11 @@ local function discover(opts)
+@@ -97,8 +91,10 @@ local function discover(opts)
    )
    local state_api = require("scoper.native_transaction")(lib)
    M.state_api, M.recovery = state_api, true
--  M.capture = function(cwd, snapshot)
--    if supported(cwd, snapshot.definition) then return capture(cwd, snapshot) end
--  end
 +  local path = require("scoper.path")
-+  M.capture = function(cwd, snapshot)
+   M.capture = function(cwd, snapshot)
+-    if supported(cwd, snapshot.definition) then return capture(cwd, snapshot) end
 +    -- The public Lua matcher also accepts lexical roots without a Windows volume.
 +    if path.is_absolute(cwd) then return capture(cwd, snapshot) end
-+  end
+   end
    M.api, M.worker, M.library, M.name = api, worker, library, "rust"
  end
+diff --git a/lua/scoper/path.lua b/lua/scoper/path.lua
+index 7c7b5d3..f310409 100644
+--- a/lua/scoper/path.lua
++++ b/lua/scoper/path.lua
+@@ -52,6 +52,12 @@ end
+ -- ---------------------------------------------------------------------------
+ function M.normalize(path, opts)
+   if not path or path == "" then return "" end
++  -- Scope queries repeatedly pass canonical roots and plain relative names.
++  -- Defer aliases, dot components and user expansion to vim.fs.normalize.
++  if not M.is_windows and not opts
++    and not path:find("^[~.]") and not path:find("/[./]") and path:sub(-1) ~= "/" then
++    return path
++  end
  
+   -- Neovim also expands the tilde in literal names such as "~draft".
+   if path:sub(1, 1) == "~" and #path > 1 and path:sub(2, 2) ~= "/" then
+diff --git a/lua/scoper/pickers.lua b/lua/scoper/pickers.lua
+index 018819a..93866e7 100644
+--- a/lua/scoper/pickers.lua
++++ b/lua/scoper/pickers.lua
+@@ -170,6 +170,24 @@ local function cwd_relative(dirs, cwd)
+   end, dirs)
+ end
+ 
++-- A cancelled Telescope job can resume its line iterator after close().
++-- Starting another read on that handle can release someone else's Lua
++-- callback in the Luv bundled with Neovim 0.12 (luvit/luv#828). Treat
++-- an already closed pipe as EOF, before it reaches read_start().
++local guarded_pipe
++local function guard_cancelled_reads()
++  if vim.fn.has("nvim-0.13") == 1 then return end
++  local jobs = package.loaded["telescope.async_job"]
++  local pipe = jobs and jobs.LinesPipe
++  if not pipe or pipe == guarded_pipe or type(pipe.read) ~= "function" then return end
++  local read = pipe.read
++  function pipe:read(...)
++    if self._closed then return nil end
++    return read(self, ...)
++  end
++  guarded_pipe = pipe
++end
++
+ -- ---------------------------------------------------------------------------
+ -- Telescope: non-closing <M-p> mapping that shows the highlighted entry's
+ -- absolute path in the prompt title without dismissing the picker.
+@@ -181,6 +199,7 @@ end
+ -- doesn't fight the picker for screen real estate.
+ -- ---------------------------------------------------------------------------
+ local function attach_show_path_mapping(prompt_bufnr, map)
++  guard_cancelled_reads()
+   local action_state = require("telescope.actions.state")
+ 
+   local function show_path()
 diff --git a/lua/scoper/pipeline.lua b/lua/scoper/pipeline.lua
-index 6d14348..b9af5c3 100644
+index 6d14348..f322b4a 100644
 --- a/lua/scoper/pipeline.lua
 +++ b/lua/scoper/pipeline.lua
-@@ -22,9 +22,8 @@ function M.resolve(context)
-   if selected then
-     opts.path, opts.resolver = selected, nil
-   end
+@@ -17,19 +17,16 @@ function M.mode()
+   return (config().lsp or {}).mode or "filtered"
+ end
+ function M.resolve(context)
+-  local opts = vim.deepcopy(config().compilation_database or {})
+   local selected = State.database and State.database()
+-  if selected then
+-    opts.path, opts.resolver = selected, nil
+-  end
 -  context = context
 -    or (State.snapshot and State.snapshot())
 -    or { root = State.root(), scope = State.active_name() }
++  local opts = selected and { path = selected } or vim.deepcopy(config().compilation_database or {})
 +  -- Only user resolvers consume a context snapshot.
 +  if opts.resolver and not context then context = State.snapshot() end
    local ok, result =
      pcall(Database.resolve, State.root(), opts, context, (config().lsp or {}).mode == nil)
    local selection = ok and result
-@@ -60,16 +59,21 @@ end
+     or { candidates = {}, reason = "database resolution failed: " .. tostring(result) }
+-  return vim.deepcopy(selection)
++  -- Database.resolve constructs a fresh result, including its candidate lists.
++  return selection
+ end
+ -- Reuse a resolution only within the same operation. Independent callers still
+ -- resolve afresh, including arbitrary resolver callbacks and external changes.
+@@ -60,16 +57,21 @@ end
  -- different includes/excludes under the same name; their clangd clients
  -- must never watch a shared file that either instance can overwrite.
  -- ---------------------------------------------------------------------------
@@ -106,7 +170,7 @@ index 6d14348..b9af5c3 100644
 +    and last_cache_dir.name == name and last_cache_dir.fingerprint == fingerprint then
 +    return last_cache_dir.path
 +  end
-+  local hash = Util.cwd_hash(Path.key(root))
++  local hash = Util.cwd_hash(Path.fold(root))
    -- Preserve readable cache paths for ordinary names. Legacy logical names
    -- such as CON or frontend. must remain loadable, but Windows rejects those
    -- components (including device names with extensions); long names also
@@ -115,7 +179,7 @@ index 6d14348..b9af5c3 100644
    local scope = name:gsub("[^%w_%-%.]", "_")
    local stem = (scope:match("^[^%.]+") or ""):upper()
    if
-@@ -84,9 +88,9 @@ local function cache_dir(fingerprint)
+@@ -84,9 +86,9 @@ local function cache_dir(fingerprint)
    then
      scope = "scope-" .. vim.fn.sha256(name):sub(1, 32)
    end
@@ -128,7 +192,7 @@ index 6d14348..b9af5c3 100644
  end
  
  local function read_json(path)
-@@ -160,7 +164,7 @@ function prepare(opts, selection)
+@@ -160,7 +162,7 @@ function prepare(opts, selection)
    end
    selection = selection or M.resolve()
    local cc = selection.path
@@ -137,16 +201,18 @@ index 6d14348..b9af5c3 100644
    local scoped = mode == "filtered"
      and State.is_enabled()
      and scope
-@@ -199,7 +203,7 @@ function prepare(opts, selection)
+@@ -199,8 +201,8 @@ function prepare(opts, selection)
    -- too so the skip path can report the same message as a real run.
    -- -------------------------------------------------------------------
    local fingerprint = vim.fn.sha256(vim.json.encode({
 -    require("scoper.backend").worker_for(State.root(), scope) and "rust-1" or 7,
+-    Path.key(State.root()),
 +    require("scoper.backend").worker_for(State.root(), scope) and "rust-2" or 7,
-     Path.key(State.root()),
++    Path.fold(State.root()),
      cc,
      mode,
-@@ -271,7 +275,7 @@ function prepare(opts, selection)
+     scope.include,
+@@ -271,7 +273,7 @@ function prepare(opts, selection)
        kind = copy and "copy" or "filter",
        context = M.context_key(selection),
        root = State.root(),
