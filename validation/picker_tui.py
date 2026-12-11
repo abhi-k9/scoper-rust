@@ -132,7 +132,8 @@ def sample(root, profile, mode, paths):
             until(lambda text: (profile / "pending").exists(), "pending rg")
             cancel("cancel pending grep")
             send("G")
-            until(lambda text: "Grep [default]" in text and "> FirstNeedle" in text,
+            title = "Live Grep" if mode == "telescope" else "Grep [default]"
+            until(lambda text: title in text and "> FirstNeedle" in text,
                   "reopen prompt", ("beta-unit-",))
             (profile / "release").touch()
             until(lambda text: eligible(text, ("alpha",)), "reopen grep", ("beta-unit-",))
