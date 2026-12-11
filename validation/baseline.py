@@ -10,6 +10,7 @@ import platform
 import shutil
 import statistics
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 import time
 
