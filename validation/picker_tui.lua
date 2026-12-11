@@ -13,11 +13,36 @@ require("telescope").setup({ defaults = { preview = false }, pickers = {
 local find, grep
 if vim.env.SCOPER_TUI_MODE == "telescope" then
   local builtin = require("telescope.builtin")
+  local make_entry = require("telescope.make_entry")
+  -- Match the installed picker's producer and filtering boundary. Pruning
+  -- excluded paths in rg would give the control a smaller stream to cancel.
+  local function fixture_picker_opts(factory)
+    local opts = { cwd = vim.fn.getcwd(), search_dirs = { "src" } }
+    opts.attach_mappings = function(buf, map)
+      -- Include the buffer-local Lua callbacks removed during picker close.
+      -- The probe never invokes these three mappings.
+      local help = function() require("telescope.actions").which_key(buf) end
+      map({ "i", "n" }, "<M-p>", help)
+      map({ "i", "n" }, "<F1>", help)
+      map("n", "g?", help)
+      return true
+    end
+    local make = factory(opts)
+    opts.entry_maker = function(line)
+      local entry = make(line)
+      if entry and not (entry.filename or entry.value):gsub("\\", "/"):find("excluded/", 1, true) then
+        return entry
+      end
+    end
+    return opts
+  end
   find = function()
-    builtin.find_files({ find_command = { "rg", "--files", "--no-config", "--glob=!**/excluded/**" } })
+    builtin.find_files(fixture_picker_opts(make_entry.gen_from_file))
   end
   grep = function(query)
-    builtin.live_grep({ default_text = query, additional_args = { "--glob=!**/excluded/**" } })
+    local opts = fixture_picker_opts(make_entry.gen_from_vimgrep)
+    opts.default_text = query
+    builtin.live_grep(opts)
   end
 else
   local scoper = require("scoper")

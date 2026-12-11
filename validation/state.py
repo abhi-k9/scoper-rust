@@ -86,11 +86,13 @@ with TemporaryDirectory() as tmp:
             assert run.returncode == 3 and reply["error"]["code"] in ("state_busy","state_conflict"), reply
         return run.returncode
 
+    rounds = 32 if os.name == "nt" else 1
     with ThreadPoolExecutor(max_workers=8) as pool:
-        for attempt in range(8 if os.name == "nt" else 1):
+        for attempt in range(rounds):
             token = call("state.read")["version"]
             outcomes = list(pool.map(compete, (f"scope{attempt}-{i}" for i in range(16))))
             assert sorted(outcomes) == [0]+[3]*15, outcomes
+    print(f"Single winning version and 15 contention responses in all {rounds} rounds")
     if os.name != "nt" and os.geteuid() != 0:
         legacy.chmod(0o500)
         try:

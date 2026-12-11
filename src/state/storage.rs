@@ -114,16 +114,18 @@ impl Lock {
     }
 
     pub(super) fn release(mut self) -> Result<()> {
-        self.remove().map_err(io)?;
+        self.remove()
+            .map_err(|e| ("io_error", format!("release {}: {e}", self.path.display())))?;
         sync_parent(&self.path).map_err(io)
     }
 
     fn remove(&mut self) -> std::io::Result<()> {
         if !self.owner.is_empty() {
-            fs::remove_file(self.path.join(&self.owner))?;
+            let marker = self.path.join(&self.owner);
+            retry_lock_removal(|| fs::remove_file(&marker))?;
             self.owner.clear();
             // A waiting writer can atomically replace the now-empty directory.
-            match fs::remove_dir(&self.path) {
+            match retry_lock_removal(|| fs::remove_dir(&self.path)) {
                 Err(e)
                     if matches!(e.kind(), ErrorKind::DirectoryNotEmpty | ErrorKind::NotFound) =>
                 {
@@ -134,6 +136,22 @@ impl Lock {
         }
         Ok(())
     }
+}
+
+fn retry_lock_removal(mut remove: impl FnMut() -> std::io::Result<()>) -> std::io::Result<()> {
+    // Other Windows writers may still have the directory open from a failed
+    // rename. Both unlink operations are safe to retry: the marker is unique
+    // and rmdir can never unlink a new owner's populated directory.
+    #[cfg(windows)]
+    for delay in [1, 2, 4, 8, 16] {
+        match remove() {
+            Err(e) if matches!(e.raw_os_error(), Some(5 | 32)) => {
+                std::thread::sleep(std::time::Duration::from_millis(delay));
+            }
+            result => return result,
+        }
+    }
+    remove()
 }
 impl Drop for Lock {
     fn drop(&mut self) {
