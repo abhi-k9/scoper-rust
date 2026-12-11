@@ -60,14 +60,18 @@ index d65f0e2..e51a399 100644
    local worker = require("scoper.native_worker")(lib)
    assert(
      vim.tbl_contains(version.capabilities, "state.recovery-plan")
-@@ -97,9 +91,7 @@ local function discover(opts)
+@@ -97,9 +91,11 @@ local function discover(opts)
    )
    local state_api = require("scoper.native_transaction")(lib)
    M.state_api, M.recovery = state_api, true
 -  M.capture = function(cwd, snapshot)
 -    if supported(cwd, snapshot.definition) then return capture(cwd, snapshot) end
 -  end
-+  M.capture = capture
++  local path = require("scoper.path")
++  M.capture = function(cwd, snapshot)
++    -- The public Lua matcher also accepts lexical roots without a Windows volume.
++    if path.is_absolute(cwd) then return capture(cwd, snapshot) end
++  end
    M.api, M.worker, M.library, M.name = api, worker, library, "rust"
  end
  
