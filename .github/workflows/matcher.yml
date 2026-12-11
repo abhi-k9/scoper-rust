@@ -32,7 +32,12 @@ jobs:
       - if: runner.os == 'Linux'
         id: staging
         run: echo "directory=$HOME" >> "$GITHUB_OUTPUT"
-      - uses: rhysd/action-setup-vim@febef33995d6649302e9d88dda81e071b68f16a7
+      - name: Install pinned Neovim and ripgrep with PowerShell
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./validation/windows_editor_tools.ps1
+      - if: runner.os != 'Windows'
+        uses: rhysd/action-setup-vim@febef33995d6649302e9d88dda81e071b68f16a7
         env:
           TMPDIR: ${{ steps.staging.outputs.directory || runner.temp }}
         with:
@@ -91,7 +96,6 @@ jobs:
       - name: Install the independent editor runtime from pinned offline sources
         run: python packaging/editor/install.py installed/scoper.nvim --source editor-source
       - name: Standalone editor suites with both backends
-        if: runner.os == 'Linux'
         run: >-
           python validation/editor_specs.py installed/scoper.nvim editor-source plenary
           target/release/${{ matrix.cli }} target/release/${{ matrix.library }}
