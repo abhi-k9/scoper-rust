@@ -3,6 +3,9 @@ on:
   workflow_dispatch:
   pull_request:
     paths: ['src/**', 'Cargo.*', 'validation/filesystem.py', 'validation/share.sh', 'validation/power_loss.sh', 'validation/wsl.sh', '.github/workflows/filesystems.yml']
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
 jobs:

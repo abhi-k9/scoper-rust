@@ -2,9 +2,23 @@ name: Scoper reference behavior
 on:
   workflow_dispatch:
   push:
-    paths: ['validation/**', '.github/workflows/reference.yml']
+    branches: [review/rust-core]
+    # The reference checkout is immutable. Only its test harness varies.
+    paths: &reference_paths
+      - .github/workflows/reference.yml
+      - validation/baseline.py
+      - validation/reference.lua
+      - validation/callbacks.py
+      - validation/callbacks.lua
+      - validation/picker.lua
+      - validation/clangd.lua
+      - validation/unix_editor_tools.sh
+      - validation/windows_editor_tools.ps1
   pull_request:
-    paths: ['validation/**', '.github/workflows/reference.yml']
+    paths: *reference_paths
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
 jobs:
@@ -31,31 +45,12 @@ jobs:
           ref: 74b06c6c75e4eeb3108ec01852001636d85a932b
           path: plenary
           persist-credentials: false
-      - name: Locate Neovim staging directory
-        shell: bash
-        if: runner.os == 'Linux'
-        id: staging
-        run: echo "directory=$HOME" >> "$GITHUB_OUTPUT"
       - name: Install pinned Neovim and ripgrep with PowerShell
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./validation/windows_editor_tools.ps1
       - if: runner.os != 'Windows'
-        uses: rhysd/action-setup-vim@febef33995d6649302e9d88dda81e071b68f16a7
-        env:
-          TMPDIR: ${{ steps.staging.outputs.directory || runner.temp }}
-        with:
-          neovim: true
-          version: v0.12.6
-      - if: runner.os == 'macOS'
-        run: command -v rg || brew install ripgrep
-      - if: runner.os == 'Linux'
-        run: command -v rg || (sudo apt-get update && sudo apt-get install -y ripgrep)
-      # The reference specs compare tempname() and getcwd() spellings. macOS
-      # aliases /var to /private/var; use the same spelling for these fixtures.
-      - name: Use physical temporary directory for the reference fixtures
-        if: runner.os == 'macOS'
-        run: python -c "import os,pathlib; print('TMPDIR=' + str(pathlib.Path(os.environ['TMPDIR']).resolve()))" >> "$GITHUB_ENV"
+        run: bash validation/unix_editor_tools.sh v0.12.6
       - name: Run pinned plugin suite with preseeded Plenary
         working-directory: reference/scoper.nvim
         env:
@@ -83,6 +78,4 @@ jobs:
           "${{ github.workspace }}/plenary" "${{ github.workspace }}/telescope"
       - if: runner.os == 'Linux'
         name: Real clangd build selection and restart
-        run: |
-          command -v clangd || (sudo apt-get update && sudo apt-get install -y clangd)
-          nvim --headless --noplugin -i NONE -u NONE -l validation/clangd.lua "$PWD/reference/scoper.nvim" "$(command -v clangd)"
+        run: nvim --headless --noplugin -i NONE -u NONE -l validation/clangd.lua "$PWD/reference/scoper.nvim" "$(command -v clangd)"

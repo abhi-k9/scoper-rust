@@ -53,24 +53,27 @@ local function exercise()
   vim.bo.filetype = "cpp"
   local buf = vim.api.nvim_get_current_buf()
   local function await_hover(previous, expected_type)
-    local found, last = nil, ""
-    assert(vim.wait(15000, function()
+    -- The initial hover includes cold server startup. Keep the restart deadline short.
+    local found, last = nil, "waiting for an initialized client"
+    assert(vim.wait(previous and 15000 or 30000, function()
       local clients = vim.lsp.get_clients({ bufnr = buf, name = "clangd" })
       if #clients ~= 1 then return false end
       local client = clients[1]
       if not client.initialized or client.id == previous or client:is_stopped() then return false end
-      local response = client:request_sync("textDocument/hover", {
+      local response, err = client:request_sync("textDocument/hover", {
         textDocument = { uri = vim.uri_from_bufnr(buf) }, position = { line = 5, character = 10 },
-      }, 1000, buf)
+      }, previous and 1000 or 5000, buf)
       if response and response.result then
         last = vim.inspect(response.result.contents)
         if last:find(expected_type .. " flavor", 1, true) then
           found = client.id
           return true
         end
+      else
+        last = vim.inspect(err or (response and response.err) or "no hover result")
       end
       return false
-    end, 30), "no expected hover from replacement client: " .. last)
+    end, 30), "expected " .. expected_type .. " flavor from clangd, last response: " .. last)
     return found
   end
   local initial = await_hover(nil, "int")
