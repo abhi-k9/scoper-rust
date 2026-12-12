@@ -52,10 +52,21 @@ assert(#paths == units and count == units * 3 / 8)
 local dir = timed("prepare_ms", function()
   return assert(pipeline.write_filtered_compile_commands())
 end)
+local first = pipeline._last_result
 local warm_dir = timed("warm_prepare_ms", function()
-  local cached, _, changed = pipeline.write_filtered_compile_commands()
-  assert(cached)
-  if arg[4] == "solo" then assert(dir == cached and changed == false) end
+  local cached, detail, changed = pipeline.write_filtered_compile_commands()
+  assert(cached, detail)
+  if arg[4] == "solo" and (dir ~= cached or changed ~= false) then
+    local cdb = require("scoper.cdb")
+    local hint = vim.fs.dirname(vim.fs.dirname(dir)) .. "/.scoper-meta.json"
+    local ok, lines = pcall(vim.fn.readfile, hint)
+    error("warm compilation database was not reused: " .. vim.inspect({
+      first = dir, second = cached, changed = changed, detail = detail,
+      published = first and first.out_stamp,
+      current = cdb.stamp(dir .. "/compile_commands.json"),
+      metadata = ok and table.concat(lines) or tostring(lines),
+    }))
+  end
   return cached
 end)
 -- A distinct logical scope guarantees a cold cache key for the real worker.

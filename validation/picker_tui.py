@@ -88,7 +88,11 @@ def sample(root, profile, mode, paths):
                 if "Press ENTER or type command" in displayed:
                     raise RuntimeError(f"{description}: {displayed.rstrip()}")
                 assert not any(row in displayed for row in ("forbidden-unit-", *reject)), displayed
-                if condition(displayed):
+                try:
+                    matched = condition(displayed)
+                except AssertionError as error:
+                    raise AssertionError(f"{description}: {error}\n{displayed}") from error
+                if matched:
                     return (time.perf_counter() - start) * 1000
             raise TimeoutError(description + "\n" + displayed)
 
@@ -100,8 +104,8 @@ def sample(root, profile, mode, paths):
 
             def eligible(text, labels):
                 for label, number in re.findall(r"(alpha|beta)-unit-(\d+)\.c", text):
-                    assert 0 <= int(number) < 1024
-                    assert int(number) % 4 == (1 if label == "alpha" else 0)
+                    assert 0 <= int(number) < 1024, f"out-of-range {label} row {number}"
+                    assert int(number) % 4 == (1 if label == "alpha" else 0), f"invalid {label} row {number}"
                     if label in labels:
                         return True
                 return False
