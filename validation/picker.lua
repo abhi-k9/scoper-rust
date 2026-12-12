@@ -75,13 +75,17 @@ local function exercise()
     return sample
   end
   if backend then
+    local lines = require("telescope.async_job").LinesPipe
+    local read = lines.read
     measure(reference_compile) -- warm Telescope on this editor and verify every result
-    if vim.fn.has("nvim-0.13") == 0 then
+    if vim.version().minor == 12 then
       -- A pending iterator can resume after cancellation. It must see EOF
       -- without registering another callback on a closed handle.
-      local pipe = require("telescope.async_job").LinesPipe()
+      local pipe = lines()
       pipe:close()
       assert(pipe:read() == nil, "read resumed on a cancelled Telescope job")
+    else
+      assert(lines.read == read, "Neovim 0.13 must use Telescope's own reader")
     end
     return measure(reference_compile)
   end

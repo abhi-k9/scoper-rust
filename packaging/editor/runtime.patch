@@ -1,8 +1,197 @@
+diff --git a/README.md b/README.md
+index a8a58db..7c49085 100644
+--- a/README.md
++++ b/README.md
+@@ -6,16 +6,11 @@ monorepos and large C/C++ codebases.
+ 
+ ## Optional Rust backend
+ 
+-Lua is the default. Download the [v0.1.0 archive and SHA-256 checksum](https://github.com/abhi-k9/scoper/releases/tag/v0.1.0)
+-for your OS and CPU. Verify the checksum before extracting. Keep the executable
+-and library together and put that trusted directory on your PATH. In the host
+-config's machine-local `local.lua`, add the backend to your settings:
+-
+-```lua
+-return { scoper = { backend = { mode = "rust" } } }
+-```
+-
+-Standalone users pass `{ backend = { mode = "rust" } }` to
++Scoper supports Neovim 0.12.x and 0.13.x. Lua is the default.
++To opt into Rust, use the Scoper 0.1.1 CLI and library from the same build
++as the installer. Verify the archive checksum and keep the executable and
++library together. Put that trusted directory on your PATH and pass
++`{ backend = { mode = "rust" } }` to
+ `require("scoper").setup`. To select another installation, specify an absolute
+ `executable` and optionally an absolute `library` in that backend table.
+ By default the library is the executable's sibling: `libscoper_nvim.so` on Linux,
+@@ -41,22 +36,17 @@ set `mode = "legacy"`, and restart. Both paths use the same saved scopes.
+ If you separately chose portable migration, close the editors, inspect
+ `scoper state plan --json`, and use the portable CLI's guarded rollback.
+ After either store has subsequent edits, reconcile those edits first. Keep
+-a copy of both stores. [Migration and rollback contract](https://github.com/abhi-k9/scoper/blob/4629fb6a64e11fa8a5e717b239dfeb4599b0231c/docs/stage3b.md)
++a copy of both stores. [Migration and rollback contract](https://github.com/abhi-k9/scoper-rust/blob/review/rust-core/docs/stage3b.md)
+ 
+-The released library handles guarded state transactions in-process. A failed
++The matched library handles guarded state transactions in-process. A failed
+ or uncertain write leaves the overlay unsaved. The editor never retries that
+ write through the CLI or Lua. Resolve it before switching backends.
+ 
+-For include globs, or external includes combined with excludes, the editor
+-uses its Lua matcher and database filter to preserve file membership on v0.1.0.
+-These decisions do not change the state writer. Run the restart test independently
+-from the checkout with `python3 scoper.nvim/tests/fixtures/backend_rollback.py PATH_TO_CLI PATH_TO_LIBRARY`.
+-
+ **Recovery differences.** A terminated Rust writer can leave an owner-marked
+-lock. Stop all writers and follow the [manual lock recovery procedure](https://github.com/abhi-k9/scoper/blob/v0.1.0/docs/stage3b.md).
++lock. Stop all writers and follow the [manual lock recovery procedure](https://github.com/abhi-k9/scoper-rust/blob/review/rust-core/docs/stage3b.md).
+ Generated Rust databases are addressed by retained row bytes, so equivalent
+ JSON with different key ordering can use different cache paths.
+-[Cache identity](https://github.com/abhi-k9/scoper/blob/v0.1.0/docs/stage3c.md)
++[Cache identity](https://github.com/abhi-k9/scoper-rust/blob/review/rust-core/docs/stage3c.md)
+ 
+ ## Idea
+ 
+@@ -83,9 +73,7 @@ scopes and build selection remain independent.
+ 
+ ## Install (lazy.nvim)
+ 
+-Requires Neovim 0.12 or later.
+-
+-Local plugin:
++Point the plugin manager at the installed directory.
+ 
+ ```lua
+ {
+@@ -158,7 +146,7 @@ three shapes:
+ 
+ ### Project configuration
+ 
+-Optional [`.scoper.json`](../docs/scoper-project-config.md) files provide settings
++Optional [`.scoper.json`](https://github.com/abhi-k9/nvim-config/blob/ee283d9090c510f309c640e8ca31c083aad461d7/docs/scoper-project-config.md) files provide settings
+ and initial named scopes per configured root. Existing saved state is retained.
+ 
+ | Command | What |
+@@ -189,7 +177,7 @@ existing project. The enabled state is persisted alongside the active scope.
+ 
+ ### Search within scope
+ 
+-See the [glob cheatsheet](../docs/glob-cheatsheet.md) for common include/exclude patterns.
++See the [glob cheatsheet](https://github.com/abhi-k9/nvim-config/blob/ee283d9090c510f309c640e8ca31c083aad461d7/docs/glob-cheatsheet.md) for common include/exclude patterns.
+ 
+ | Command | What |
+ |---|---|
+@@ -288,7 +276,7 @@ Special cases:
+ - Paths with spaces are supported. Picker paths remain literal; a backend that
+   would expand a literal path into another location is refused.
+ 
+-The [state and scope guide](../docs/scoper-core-notes.md) documents the shared
++The [state and scope guide](https://github.com/abhi-k9/nvim-config/blob/ee283d9090c510f309c640e8ca31c083aad461d7/docs/scoper-core-notes.md) documents the shared
+ query representation, project resolver, snapshots and compatibility boundaries.
+ 
+ ### Displaying scope membership in Neo-tree
+@@ -297,7 +285,7 @@ The host configuration also provides `:ScoperMarkersToggle` for optional Neo-tre
+ markers and `:ScoperFilterToggle` for an optional includes-minus-excludes view.
+ These host commands change presentation only and are not part of the standalone
+ Scoper plugin. Filtering retains navigation ancestors and uncertain directories;
+-see the host [explorer settings](../docs/search-session-configuration.md#optional-scoped-only-neo-tree-view).
++see the host [explorer settings](https://github.com/abhi-k9/nvim-config/blob/ee283d9090c510f309c640e8ca31c083aad461d7/docs/search-session-configuration.md#optional-scoped-only-neo-tree-view).
+ 
+ `require("scoper").excluded_directory_matcher(root)` returns a captured predicate
+ that proves a directory subtree outside the effective scope, either through
+@@ -510,7 +498,7 @@ not protection against deliberate metadata-preserving tampering. Close editors
+ using the cache before deleting it; automatic cross-editor cache deletion is not
+ performed.
+ 
+-See the [integration guide](../docs/scoper-integration-notes.md) for full mode
++See the [integration guide](https://github.com/abhi-k9/nvim-config/blob/ee283d9090c510f309c640e8ca31c083aad461d7/docs/scoper-integration-notes.md) for full mode
+ and compatibility tables, source precedence/limits, query-driver trust,
+ startup/refresh policy, ownership and public status fields. This README's
+ remaining sections describe clangd behavior that filtering cannot generalize
+@@ -636,7 +624,7 @@ vim.api.nvim_create_autocmd("User", {
+ 
+ `require("scoper").snapshot()` and `status_snapshot()` return isolated copies.
+ Use supported mutators and capture revisions for delayed work; legacy mutable
+-accessors do not track direct writes. See the [state guide](../docs/scoper-core-notes.md)
++accessors do not track direct writes. See the [state guide](https://github.com/abhi-k9/nvim-config/blob/ee283d9090c510f309c640e8ca31c083aad461d7/docs/scoper-core-notes.md)
+ for field/return contracts and explicit conflict recovery.
+ 
+ ## Limitations
+@@ -665,67 +653,6 @@ for field/return contracts and explicit conflict recovery.
+ 
+ ## Testing
+ 
+-Unit tests live under `tests/` and use [plenary.nvim](https://github.com/abhi-k9/plenary.nvim)'s
+-busted-style runner, one Neovim process per spec file, run sequentially. The Windows-only
+-rules (case-insensitive paths, device prefixes, root- and
+-drive-relative paths) run on every OS by forcing the Windows branch.
+-CI (the host config's `test-scoper` job) runs them on Ubuntu and
+-Windows.
+-
+-```bash
+-make test      # plenary specs (uses its own Plenary clone under stdpath('cache')/config-tests)
+-make lint      # luacheck lua/ plugin/ tests/
+-make format    # stylua in place (aligned blocks are fenced with
+-               #   -- stylua: ignore start / -- stylua: ignore end)
+-make fmt-check # stylua --check (no writes)
+-make check     # lint + fmt-check (what CI runs)
+-make clean     # delete the cloned test dependencies
+-```
+-
+-Or, without make, the raw command for running tests:
+-
+-```bash
+-nvim --headless --noplugin -u NONE -l tests/run.lua
+-```
+-
+-Static-analysis tools:
+-
+-| Tool | Purpose | Install |
+-|---|---|---|
+-| luacheck | unused locals, accidental globals, typos | `luarocks install luacheck` |
+-| stylua   | code formatting | `cargo install stylua` (or download release) |
+-
+-### What's covered
+-
+-- `path_spec`: normalization (trailing slashes, drive casing, device
+-  prefixes, `.`/`..`), `is_absolute`, `absolute` (root- and
+-  drive-relative paths), `is_under` (including the `/foo` vs `/foobar`
+-  segment boundary), `relative`, `match_glob` and its cache, exclude
+-  matching (never above the search root) and glob validation.
+-- `state_spec`: includes and excludes (missing directories, invalid
+-  globs, `$VARS`), scopes and the fallback when the active one goes,
+-  `default_excludes`, `is_in_scope`, save/load including corrupt files
+-  and failed saves, two instances on one state file, and the project
+-  root under `:lcd` and `:cd`.
+-- `lsp_spec`: the compile_commands filter and its cache, legacy behavior,
+-  remembered extra args, the per-project cmd, and the
+-  restart (only this project's clients, the exit poll, the guard,
+-  queued reloads, automatic skips) against fake clients.
+-- `pickers_spec`: the scope context (scoping off means the whole cwd),
+-  the options passed to stub fzf-lua and telescope modules, shell quoting,
+-  refusal of restricted replacement, captured Telescope entry filtering,
+-  the rewriting of
+-  absolute excludes and of those of includes outside the cwd, and the
+-  plain-vim grep filter.
+-- `state_contract_spec` covers isolated snapshots, revisioned events, schema
+-  migration/refusal, unsaved recovery across projects and deterministic setup.
+-  `scope_query_spec` covers shared file/glob queries and exact predicates.
+-- `commands_spec` sources `plugin/scoper.lua` (the runner starts with
+-  `--noplugin`) and runs the commands and their completion;
+-  `init_spec` covers `setup()` and which directory changes it follows.
+-
+-`state_concurrency_spec` starts two real editors at a save barrier and tests
+-dead-owner recovery. The host config's `tests/scoper_telescope_spec.lua` runs
+-the actual pinned Telescope and ripgrep. Standalone specs still use controlled
+-picker modules and LSP clients; a full native debugger/clangd matrix is not
+-covered by this suite.
++The [Scoper source repository](https://github.com/abhi-k9/scoper-rust) contains
++the editor and archive checks. Its `validation/editor_specs.py` runs the
++pinned specs against isolated copies of this runtime with both backends.
 diff --git a/lua/scoper/backend.lua b/lua/scoper/backend.lua
-index d65f0e2..d505015 100644
+index d65f0e2..c492142 100644
 --- a/lua/scoper/backend.lua
 +++ b/lua/scoper/backend.lua
-@@ -3,25 +3,8 @@
+@@ -3,27 +3,6 @@
  local M = { name = "legacy" }
  local configured
  
@@ -25,12 +214,12 @@ index d65f0e2..d505015 100644
 -
 -function M.worker_for(root, scope)
 -  if M.worker and supported(root, scope) then return M.worker end
-+function M.worker_for()
-+  return M.worker
- end
- 
+-end
+-
  local function discover(opts)
-@@ -57,9 +40,9 @@ local function discover(opts)
+   local exe = opts.executable or vim.fn.exepath("scoper")
+   assert(
+@@ -57,9 +36,9 @@ local function discover(opts)
    local version = assert(call({ exe, "version", "--json" }))
    assert(vim.tbl_contains(version.protocols, 1), "expected protocol 1")
    assert(
@@ -42,9 +231,12 @@ index d65f0e2..d505015 100644
    )
    for _, op in ipairs({ "scope.match", "scope.excluded_directory", "state.read", "state.replace" }) do
      assert(vim.tbl_contains(version.capabilities, op), "missing capability " .. op)
-@@ -89,6 +72,17 @@ local function discover(opts)
+@@ -87,8 +66,19 @@ local function discover(opts)
+     vim.deep_equal(reply.matches, { true, false })
+       and native.matches("src/ok.c")
        and not native.matches("src/ignored/x.c"),
-     "matched CLI/library with the Stage 5 literal-root fix required"
+-    "matched CLI/library with the Stage 5 literal-root fix required"
++    "CLI and library disagree on literal project roots"
    )
 +  -- Reject an older library paired with a compatible executable.
 +  local outside = vim.fs.joinpath(vim.fs.dirname(root), "scoper-probe-external.c")
@@ -60,7 +252,7 @@ index d65f0e2..d505015 100644
    local worker = require("scoper.native_worker")(lib)
    assert(
      vim.tbl_contains(version.capabilities, "state.recovery-plan")
-@@ -97,8 +91,10 @@ local function discover(opts)
+@@ -97,8 +87,10 @@ local function discover(opts)
    )
    local state_api = require("scoper.native_transaction")(lib)
    M.state_api, M.recovery = state_api, true
@@ -73,9 +265,18 @@ index d65f0e2..d505015 100644
    M.api, M.worker, M.library, M.name = api, worker, library, "rust"
  end
 diff --git a/lua/scoper/cdb.lua b/lua/scoper/cdb.lua
-index a126b96..c1902e7 100644
+index a126b96..126fc87 100644
 --- a/lua/scoper/cdb.lua
 +++ b/lua/scoper/cdb.lua
+@@ -132,7 +132,7 @@ end
+ -- caller should show (the worker has no UI).
+ -- ---------------------------------------------------------------------------
+ function M.run(job)
+-  local worker = require("scoper.backend").worker_for(job.root, job.scope)
++  local worker = require("scoper.backend").worker
+   if worker then return worker(job) end
+   if source_changed(job) then return stale_result() end
+   local ok, entries = false, nil
 @@ -186,13 +186,15 @@ function M.run(job)
    local out_stamp = intact_object(out_path, published)
    if not out_stamp then
@@ -94,6 +295,56 @@ index a126b96..c1902e7 100644
      if not out_stamp then
        return {
          info = "filtered database changed during publication",
+diff --git a/lua/scoper/editor.lua b/lua/scoper/editor.lua
+new file mode 100644
+index 0000000..517a677
+--- /dev/null
++++ b/lua/scoper/editor.lua
+@@ -0,0 +1,7 @@
++-- Shared by automatic command registration and direct Lua users.
++local v = vim.version()
++return {
++  supported = v.major == 0 and (v.minor == 12 or v.minor == 13),
++  requirement = "Scoper requires Neovim 0.12.x or 0.13.x",
++  needs_pipe_guard = v.major == 0 and v.minor == 12,
++}
+diff --git a/lua/scoper/init.lua b/lua/scoper/init.lua
+index 30345c6..dc64a40 100644
+--- a/lua/scoper/init.lua
++++ b/lua/scoper/init.lua
+@@ -11,6 +11,9 @@
+ --
+ -- See plugin/scoper.lua for the user commands registered automatically.
+ 
++local editor = require("scoper.editor")
++assert(editor.supported, editor.requirement)
++
+ local M = {}
+ 
+ -- Lazy-require sub-modules so `require("scoper")` is cheap; the heavy bits
+diff --git a/lua/scoper/native_store.lua b/lua/scoper/native_store.lua
+index 91b1203..8bfff3c 100644
+--- a/lua/scoper/native_store.lua
++++ b/lua/scoper/native_store.lua
+@@ -2,8 +2,7 @@
+ -- instance stays with its editor overlay, including while another root is active.
+ local M = {}
+ function M.new(root, fresh)
+-  local backend = require("scoper.backend")
+-  local api = assert(backend.state_api)
++  local api = assert(require("scoper.backend").state_api)
+   local path = vim.fn.stdpath("data")
+     .. "/scoper/"
+     .. require("scoper.util").cwd_hash(require("scoper.path").key(root))
+@@ -24,7 +23,7 @@ function M.new(root, fresh)
+   end
+   local function source()
+     local result, err, why = request("state.read")
+-    if not result and why == "corrupt_state" and backend.recovery then
++    if not result and why == "corrupt_state" then
+       local plan
+       plan, err, why = request("state.recovery-plan")
+       if plan then
 diff --git a/lua/scoper/path.lua b/lua/scoper/path.lua
 index 7c7b5d3..f310409 100644
 --- a/lua/scoper/path.lua
@@ -112,7 +363,7 @@ index 7c7b5d3..f310409 100644
    -- Neovim also expands the tilde in literal names such as "~draft".
    if path:sub(1, 1) == "~" and #path > 1 and path:sub(2, 2) ~= "/" then
 diff --git a/lua/scoper/pickers.lua b/lua/scoper/pickers.lua
-index 018819a..93866e7 100644
+index 018819a..f65377e 100644
 --- a/lua/scoper/pickers.lua
 +++ b/lua/scoper/pickers.lua
 @@ -170,6 +170,24 @@ local function cwd_relative(dirs, cwd)
@@ -125,7 +376,7 @@ index 018819a..93866e7 100644
 +-- an already closed pipe as EOF, before it reaches read_start().
 +local guarded_pipe
 +local function guard_cancelled_reads()
-+  if vim.fn.has("nvim-0.13") == 1 then return end
++  if not require("scoper.editor").needs_pipe_guard then return end
 +  local jobs = package.loaded["telescope.async_job"]
 +  local pipe = jobs and jobs.LinesPipe
 +  if not pipe or pipe == guarded_pipe or type(pipe.read) ~= "function" then return end
@@ -149,7 +400,7 @@ index 018819a..93866e7 100644
  
    local function show_path()
 diff --git a/lua/scoper/pipeline.lua b/lua/scoper/pipeline.lua
-index 6d14348..f322b4a 100644
+index 6d14348..e74bac9 100644
 --- a/lua/scoper/pipeline.lua
 +++ b/lua/scoper/pipeline.lua
 @@ -17,19 +17,16 @@ function M.mode()
@@ -229,7 +480,7 @@ index 6d14348..f322b4a 100644
    local fingerprint = vim.fn.sha256(vim.json.encode({
 -    require("scoper.backend").worker_for(State.root(), scope) and "rust-1" or 7,
 -    Path.key(State.root()),
-+    require("scoper.backend").worker_for(State.root(), scope) and "rust-2" or 7,
++    require("scoper.backend").worker and "rust-2" or 7,
 +    Path.fold(State.root()),
      cc,
      mode,
@@ -263,3 +514,32 @@ index 5a4ab2e..7d0f95d 100644
    if not first then return Path.absolute(pattern, root) end
    local prefix = pattern:sub(1, first - 1):match("^.*/")
      or (Path.is_windows and pattern:match("^%a:"))
+diff --git a/lua/scoper/store.lua b/lua/scoper/store.lua
+index 07625ad..41be337 100644
+--- a/lua/scoper/store.lua
++++ b/lua/scoper/store.lua
+@@ -23,7 +23,7 @@ local function back_up(path, contents)
+ end
+ 
+ function M.new(root, fresh_state)
+-  if require("scoper.backend").api then
++  if require("scoper.backend").state_api then
+     return require("scoper.native_store").new(root, fresh_state)
+   end
+   local data_dir = vim.fn.stdpath("data") .. "/scoper"
+diff --git a/plugin/scoper.lua b/plugin/scoper.lua
+index 310bba3..3983d2f 100644
+--- a/plugin/scoper.lua
++++ b/plugin/scoper.lua
+@@ -6,6 +6,11 @@
+ -- lazy-required from inside scoper/init.lua.
+ 
+ if vim.g.loaded_scoper == 1 then return end
++local editor = require("scoper.editor")
++if not editor.supported then
++  vim.notify(editor.requirement, vim.log.levels.ERROR)
++  return
++end
+ vim.g.loaded_scoper = 1
+ 
+ local function cmd(name, fn, opts)

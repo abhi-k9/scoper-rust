@@ -1,4 +1,4 @@
-"""Characterize the existing Scoper. Run with Python 3.9+, Neovim 0.12+ and rg."""
+"""Characterize Scoper with Python 3.9+, Neovim 0.12.x or 0.13.x, and rg."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
