@@ -141,10 +141,10 @@ index f280db7..0f61800 100644
      Path.is_windows = true
      local ok, err = pcall(function()
 diff --git a/tests/short_paths_spec.lua b/tests/short_paths_spec.lua
-index 1641075..8e407dd 100644
+index 1641075..acf837c 100644
 --- a/tests/short_paths_spec.lua
 +++ b/tests/short_paths_spec.lua
-@@ -1,76 +1,27 @@
+@@ -1,76 +1,21 @@
  local Path = require("scoper.path")
  local State = require("scoper.state")
  
@@ -221,24 +221,18 @@ index 1641075..8e407dd 100644
 +describe("native captured Windows path identities", function()
 +  it("shares real short and long names across literal and glob scopes", function()
 +    if vim.fn.has("win32") == 0 then pending("requires the Windows API"); return end
-+    local root = Path.normalize(vim.fn.tempname() .. "/long directory unicode é")
-+    assert.equals(1, vim.fn.mkdir(root .. "/src", "p"))
-+    local short = Path.normalize(vim.fn.fnamemodify(root, ":8"))
-+    local ok, err = pcall(function()
-+      root = Path.normalize(assert(vim.uv.fs_realpath(root)))
-+      assert.is_not.equal(root:lower(), short:lower())
-+      assert.is_truthy(short:match("~%d"), short)
-+      local matches = State.build_matcher({ include = { "src/**/*.c" }, exclude = { "generated" } }, short)
-+      for _, base in ipairs({ short, root }) do
-+        assert.is_true(matches(base .. "/src/first.c"))
-+        assert.is_false(matches(base .. "/src/generated/second.c"))
-+        assert.is_false(matches(base .. "/src/first.h"))
-+      end
-+      assert.is_false(matches(root .. "-other/src/first.c"))
-+      assert.is_true(State.build_matcher({ include = { short .. "/src" } }, root)(root .. "/src/a.h"))
-+    end)
-+    vim.fn.delete(root, "rf")
-+    assert.is_true(ok, err)
++    local root = Path.normalize(assert(vim.env.SCOPER_TEST_LONG))
++    local short = Path.normalize(assert(vim.env.SCOPER_TEST_SHORT))
++    assert.is_not.equal(root:lower(), short:lower())
++    assert.is_truthy(vim.fs.basename(short):match("~%d"), short)
++    local matches = State.build_matcher({ include = { "src/**/*.c" }, exclude = { "generated" } }, short)
++    for _, base in ipairs({ short, root }) do
++      assert.is_true(matches(base .. "/src/first.c"))
++      assert.is_false(matches(base .. "/src/generated/second.c"))
++      assert.is_false(matches(base .. "/src/first.h"))
++    end
++    assert.is_false(matches(root .. "-other/src/first.c"))
++    assert.is_true(State.build_matcher({ include = { short .. "/src" } }, root)(root .. "/src/a.h"))
    end)
  end)
  

@@ -527,6 +527,33 @@ index 07625ad..41be337 100644
      return require("scoper.native_store").new(root, fresh_state)
    end
    local data_dir = vim.fn.stdpath("data") .. "/scoper"
+diff --git a/lua/scoper/ui.lua b/lua/scoper/ui.lua
+index d47d355..7de8300 100644
+--- a/lua/scoper/ui.lua
++++ b/lua/scoper/ui.lua
+@@ -257,6 +257,14 @@ function M.complete_path(lead, kind, escape)
+       lead = vim.fn.fnameescape(prefix) .. lead
+     end
+   end
++  -- Windows getcompletion() can return forward slashes even with
++  -- 'noshellslash' on 0.13. Apply the command-line setting before escaping.
++  local separator
++  if Path.is_windows then
++    local style = vim.go.completeslash
++    local forward = style == "slash" or (style == "" and vim.o.shellslash)
++    separator = forward and "/" or "\\"
++  end
+   return vim.tbl_map(function(path)
+     if prefix then
+       local comparable = Path.is_windows and path:gsub("\\", "/") or path
+@@ -264,6 +272,7 @@ function M.complete_path(lead, kind, escape)
+         path = path:sub(#prefix + 1)
+       end
+     end
++    if separator then path = path:gsub("[/\\]", separator) end
+     if escape then return escape(path) end
+     return (path:gsub("%s", "\\%0"))
+   end, vim.fn.getcompletion(lead, kind, true))
 diff --git a/plugin/scoper.lua b/plugin/scoper.lua
 index 310bba3..3983d2f 100644
 --- a/plugin/scoper.lua

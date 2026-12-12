@@ -5,6 +5,7 @@ from pathlib import Path
 import shutil
 import subprocess
 from tempfile import TemporaryDirectory
+from portable import windows_short_path
 
 HERE = Path(__file__).resolve().parent
 parser = argparse.ArgumentParser(description=__doc__)
@@ -26,6 +27,12 @@ for mode in ("legacy", "rust"):
         for spec in sorted((plugin / "tests").glob("*_spec.lua")):
             profile = stage / spec.stem
             env = dict(os.environ, SCOPER_STATE_DIR=str(profile / "portable"))
+            if os.name == "nt" and mode == "rust" and spec.stem == "short_paths_spec":
+                root = profile / "long directory unicode é"
+                (root / "src").mkdir(parents=True)
+                short = windows_short_path(root)
+                assert short.name != root.name and short.samefile(root), (root, short)
+                env.update(SCOPER_TEST_LONG=str(root), SCOPER_TEST_SHORT=str(short))
             for key in ("data", "cache", "state", "config"):
                 env["XDG_" + key.upper() + "_HOME"] = str(profile / key)
             run = subprocess.run(["nvim", "--headless", "--noplugin", "-u", "NONE", "-i", "NONE",

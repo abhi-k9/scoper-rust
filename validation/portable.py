@@ -13,6 +13,22 @@ import time
 ORACLE = Path(__file__).with_name("matcher_oracle.lua").resolve()
 
 
+def windows_short_path(directory):
+    """Ask Windows for the actual alias. Neovim's :8 modifier can be a no-op."""
+    import ctypes
+    get_short = ctypes.windll.kernel32.GetShortPathNameW
+    get_short.argtypes = [ctypes.c_wchar_p, ctypes.c_wchar_p, ctypes.c_uint32]
+    get_short.restype = ctypes.c_uint32
+    length = get_short(str(directory), None, 0)
+    if not length:
+        raise ctypes.WinError()
+    buf = ctypes.create_unicode_buffer(length)
+    written = get_short(str(directory), buf, length)
+    if not 0 < written < length:
+        raise ctypes.WinError()
+    return Path(buf.value)
+
+
 def exercise(executable, reference, nvim, library, query_reference):
     with TemporaryDirectory(prefix="scoper test ") as temp:
         base = Path(temp).resolve()
@@ -67,20 +83,12 @@ def exercise(executable, reference, nvim, library, query_reference):
         if os.name == "nt":
             # Windows volumes can disable 8.3 generation. When the API returns
             # a distinct short spelling, include a genuinely aliased missing path.
-            import ctypes
             directory = root / "Long directory é"
             directory.mkdir()
-            get_short = ctypes.windll.kernel32.GetShortPathNameW
-            get_short.argtypes = [ctypes.c_wchar_p, ctypes.c_wchar_p, ctypes.c_uint32]
-            get_short.restype = ctypes.c_uint32
-            length = get_short(str(directory), None, 0)
-            if length:
-                buf = ctypes.create_unicode_buffer(length)
-                written = get_short(str(directory), buf, length)
-                if 0 < written < length:
-                    paths.append(str(Path(buf.value) / "future.cpp"))
-                    cases.append(([str(directory)], [], True))
-                    print("distinct native short spelling:", str(directory).lower() != buf.value.lower())
+            short = windows_short_path(directory)
+            paths.append(str(short / "future.cpp"))
+            cases.append(([str(directory)], [], True))
+            print("distinct native short spelling:", directory != short)
         requests = []
         for include, exclude, enabled in cases:
             snapshot = dict(enabled=enabled, definition=dict(include=include, exclude=exclude))

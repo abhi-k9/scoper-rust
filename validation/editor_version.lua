@@ -25,3 +25,22 @@ dofile(plugin)
 assert(vim.fn.exists(":ScoperAdd") == 2)
 assert(type(require("scoper").setup) == "function")
 assert(require("scoper.backend").name == "legacy")
+
+if vim.fn.has("win32") == 1 then
+  local dir, cwd = vim.fn.tempname(), vim.fn.getcwd()
+  local shell, completion = vim.o.shellslash, vim.go.completeslash
+  assert(vim.fn.mkdir(dir .. "/my dir", "p") == 1)
+  vim.cmd.cd(vim.fn.fnameescape(dir))
+  for _, forward in ipairs({ false, true }) do
+    vim.o.shellslash = forward
+    for _, override in ipairs({ "", "slash", "backslash" }) do
+      vim.go.completeslash = override
+      local slash = override == "slash" or (override == "" and forward)
+      local result = vim.fn.getcompletion("ScoperAdd my", "cmdline")
+      assert(vim.deep_equal(result, { "my\\ dir" .. (slash and "/" or "\\") }), vim.inspect(result))
+    end
+  end
+  vim.o.shellslash, vim.go.completeslash = shell, completion
+  vim.cmd.cd(vim.fn.fnameescape(cwd))
+  assert(vim.fn.delete(dir, "rf") == 0)
+end

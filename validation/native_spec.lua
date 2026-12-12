@@ -1,5 +1,11 @@
 -- Run one unmodified pinned plugin spec with the two synchronous callbacks in Rust.
 local plugin, plenary, adapter, lib, spec = arg[1], arg[2], arg[3], arg[4], arg[5]
+-- The historical plugin assumes getcompletion() follows 'shellslash'.
+-- Match 0.13's forward-slash results here. The installed suites exercise
+-- the default Windows setting with both backends.
+if spec == "commands" and vim.fn.has("win32") == 1 and vim.version().minor == 13 then
+  vim.o.shellslash = true
+end
 local temp = vim.fn.tempname()
 for _, kind in ipairs({ "STATE", "DATA", "CONFIG", "CACHE" }) do
   vim.env["XDG_" .. kind .. "_HOME"] = temp .. "/" .. kind
