@@ -34,7 +34,10 @@ with TemporaryDirectory(prefix="scoper offline install ") as temp:
                         "--source", host], check=True)
         fixture = host / "scoper.nvim/tests/fixtures/portable_backend.lua"
         for mode in ("legacy", "rust", "missing-cli", "missing-library", "incompatible", "incompatible-abi"):
+            # Neovim 0.13 starts its autoread logger before the fixture can
+            # redirect stdpath("state"). Keep that startup write disposable.
+            env = dict(os.environ, XDG_STATE_HOME=str(project / "state" / mode))
             subprocess.run(["nvim", "--headless", "--clean", "-i", "NONE", "-l",
                             fixture, mode, binary, library],
-                           cwd=project, check=True, timeout=60)
+                           cwd=project, env=env, check=True, timeout=60)
     subprocess.run([sys.executable,Path(__file__).with_name("cli.py"),binary],check=True)
