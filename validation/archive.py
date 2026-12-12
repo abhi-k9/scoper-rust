@@ -26,8 +26,18 @@ with TemporaryDirectory(prefix="scoper offline install ") as temp:
         assert manifest["cli"] == binary.name
         for artifact in (binary, library):
             assert hashlib.sha256(artifact.read_bytes()).hexdigest() == manifest["sha256"][artifact.name]
+        assert (install / "neovim.md").is_file()
+        project = Path(temp) / "editor install"
+        project.mkdir()
+        plugin = project / "scoper.nvim"
+        subprocess.run([sys.executable, install / "editor/install.py", plugin,
+                        "--source", host], check=True)
+        fixture = host / "scoper.nvim/tests/fixtures/portable_backend.lua"
         for mode in ("legacy", "rust", "missing-cli", "missing-library", "incompatible", "incompatible-abi"):
+            # Neovim 0.13 starts its autoread logger before the fixture can
+            # redirect stdpath("state"). Keep that startup write disposable.
+            env = dict(os.environ, XDG_STATE_HOME=str(project / "state" / mode))
             subprocess.run(["nvim", "--headless", "--clean", "-i", "NONE", "-l",
-                            "scoper.nvim/tests/fixtures/portable_backend.lua", mode, binary, library],
-                           cwd=host, check=True, timeout=60)
+                            fixture, mode, binary, library],
+                           cwd=project, env=env, check=True, timeout=60)
     subprocess.run([sys.executable,Path(__file__).with_name("cli.py"),binary],check=True)

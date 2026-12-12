@@ -1,0 +1,306 @@
+{
+  "pairs": 25,
+  "p95_ms": {
+    "legacy": {
+      "find_first_row_ms": 217.28712499998437,
+      "grep_first_row_ms": 315.21745800000645
+    },
+    "rust": {
+      "find_first_row_ms": 219.95633300002737,
+      "grep_first_row_ms": 248.63187500000095
+    }
+  },
+  "samples": {
+    "legacy": [
+      {
+        "find_first_row_ms": 195.62062500000366,
+        "grep_first_row_ms": 201.7908750000288
+      },
+      {
+        "find_first_row_ms": 211.17020799999864,
+        "grep_first_row_ms": 257.46349999997165
+      },
+      {
+        "find_first_row_ms": 112.55549999998493,
+        "grep_first_row_ms": 315.21745800000645
+      },
+      {
+        "find_first_row_ms": 173.64108399999623,
+        "grep_first_row_ms": 229.9605840000254
+      },
+      {
+        "find_first_row_ms": 135.16874999999118,
+        "grep_first_row_ms": 177.39050000000134
+      },
+      {
+        "find_first_row_ms": 107.51458300001104,
+        "grep_first_row_ms": 171.7086660000291
+      },
+      {
+        "find_first_row_ms": 150.70279200000414,
+        "grep_first_row_ms": 148.9322919999836
+      },
+      {
+        "find_first_row_ms": 169.99604099999033,
+        "grep_first_row_ms": 320.96250000000737
+      },
+      {
+        "find_first_row_ms": 213.21783299998742,
+        "grep_first_row_ms": 301.27154199999495
+      },
+      {
+        "find_first_row_ms": 193.19420900001205,
+        "grep_first_row_ms": 181.98725000002014
+      },
+      {
+        "find_first_row_ms": 100.46183299999711,
+        "grep_first_row_ms": 185.24662499999067
+      },
+      {
+        "find_first_row_ms": 98.55170899999166,
+        "grep_first_row_ms": 282.28749999999536
+      },
+      {
+        "find_first_row_ms": 155.2935830000024,
+        "grep_first_row_ms": 138.17379199997504
+      },
+      {
+        "find_first_row_ms": 118.26050000001942,
+        "grep_first_row_ms": 164.15312499998436
+      },
+      {
+        "find_first_row_ms": 111.09195899996394,
+        "grep_first_row_ms": 210.70366699996157
+      },
+      {
+        "find_first_row_ms": 176.4548749999335,
+        "grep_first_row_ms": 201.00620799996705
+      },
+      {
+        "find_first_row_ms": 150.42987499998617,
+        "grep_first_row_ms": 216.8044169999348
+      },
+      {
+        "find_first_row_ms": 217.28712499998437,
+        "grep_first_row_ms": 254.5074999999315
+      },
+      {
+        "find_first_row_ms": 142.04625000002125,
+        "grep_first_row_ms": 211.0817920000727
+      },
+      {
+        "find_first_row_ms": 95.58666600003107,
+        "grep_first_row_ms": 130.33929100004116
+      },
+      {
+        "find_first_row_ms": 105.4834579999806,
+        "grep_first_row_ms": 149.04645900003288
+      },
+      {
+        "find_first_row_ms": 155.56150000008984,
+        "grep_first_row_ms": 181.86995799999295
+      },
+      {
+        "find_first_row_ms": 114.48974999996153,
+        "grep_first_row_ms": 193.89754199994513
+      },
+      {
+        "find_first_row_ms": 103.9989160000232,
+        "grep_first_row_ms": 120.92566700005136
+      },
+      {
+        "find_first_row_ms": 261.5523750000648,
+        "grep_first_row_ms": 131.83291600000757
+      }
+    ],
+    "rust": [
+      {
+        "find_first_row_ms": 141.4148329999989,
+        "grep_first_row_ms": 192.49058299999433
+      },
+      {
+        "find_first_row_ms": 77.29154199995492,
+        "grep_first_row_ms": 238.89566700000842
+      },
+      {
+        "find_first_row_ms": 159.62241699998003,
+        "grep_first_row_ms": 169.68475000004446
+      },
+      {
+        "find_first_row_ms": 160.53470800000014,
+        "grep_first_row_ms": 225.59041699997806
+      },
+      {
+        "find_first_row_ms": 164.17912499997556,
+        "grep_first_row_ms": 197.55833300001768
+      },
+      {
+        "find_first_row_ms": 108.02525000002561,
+        "grep_first_row_ms": 192.3512920000121
+      },
+      {
+        "find_first_row_ms": 191.32454200001803,
+        "grep_first_row_ms": 232.49020800000153
+      },
+      {
+        "find_first_row_ms": 167.41220799997336,
+        "grep_first_row_ms": 221.62200000002485
+      },
+      {
+        "find_first_row_ms": 106.12845800000059,
+        "grep_first_row_ms": 218.23716699998386
+      },
+      {
+        "find_first_row_ms": 102.58095800003275,
+        "grep_first_row_ms": 159.83358399995495
+      },
+      {
+        "find_first_row_ms": 151.74229199999445,
+        "grep_first_row_ms": 166.6683340000077
+      },
+      {
+        "find_first_row_ms": 254.61233400000083,
+        "grep_first_row_ms": 245.8093340000005
+      },
+      {
+        "find_first_row_ms": 135.74862499996243,
+        "grep_first_row_ms": 161.73108399999592
+      },
+      {
+        "find_first_row_ms": 135.80566699999963,
+        "grep_first_row_ms": 126.8711250000365
+      },
+      {
+        "find_first_row_ms": 125.78100000001768,
+        "grep_first_row_ms": 126.41212500000165
+      },
+      {
+        "find_first_row_ms": 219.95633300002737,
+        "grep_first_row_ms": 248.63187500000095
+      },
+      {
+        "find_first_row_ms": 132.9417919999969,
+        "grep_first_row_ms": 128.56395799997244
+      },
+      {
+        "find_first_row_ms": 121.72316600003796,
+        "grep_first_row_ms": 299.39937500000724
+      },
+      {
+        "find_first_row_ms": 85.14558299998498,
+        "grep_first_row_ms": 161.2802089999832
+      },
+      {
+        "find_first_row_ms": 74.28712500006895,
+        "grep_first_row_ms": 129.56450000001496
+      },
+      {
+        "find_first_row_ms": 106.48025000000416,
+        "grep_first_row_ms": 123.7585000000081
+      },
+      {
+        "find_first_row_ms": 103.86249999999109,
+        "grep_first_row_ms": 112.68370799996319
+      },
+      {
+        "find_first_row_ms": 110.61116600001242,
+        "grep_first_row_ms": 143.36145799995847
+      },
+      {
+        "find_first_row_ms": 86.03133300005084,
+        "grep_first_row_ms": 112.56533399989621
+      },
+      {
+        "find_first_row_ms": 101.81808300001194,
+        "grep_first_row_ms": 209.7841669999525
+      }
+    ]
+  },
+  "failures": [
+    {
+      "pair": 1,
+      "mode": "legacy",
+      "error": "reopen grep: Scoper terminal fixture ready\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n\nE5108: Lua: ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: Vim:Lua callback: ...r-rust/scoper-rust/tel\nescope/lua/telescope/async_job.lua:138: detach\nstack traceback:\n        [C]: in function 'assert'\n        ...r-rust/scoper-rust/telescope/lua/telescope/async_job.lua:138: in function <...r-rust/scoper-rust/telescope/lu\na/telescope/async_job.lua:137>\n        [C]: in function 'nvim_win_close'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: in function 'unmount'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:872: in function 'close_windows'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:1634: in function 'on_close_prompt'\n        ...ust/scoper-rust/telescope/lua/telescope/actions/init.lua:382: in function 'run_replace_or_original'\n        ...-rust/scoper-rust/telescope/lua/telescope/actions/mt.lua:65: in function 'key_func'\n        ...er-rust/scoper-rust/telescope/lua/telescope/mappings.lua:290: in function <...er-rust/scoper-rust/telescope/l\nua/telescope/mappings.lua:289>\nstack traceback:\n        [C]: in function 'nvim_win_close'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: in function 'unmount'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:872: in function 'close_windows'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:1634: in function 'on_close_prompt'\n        ...ust/scoper-rust/telescope/lua/telescope/actions/init.lua:382: in function 'run_replace_or_original'\n        ...-rust/scoper-rust/telescope/lua/telescope/actions/mt.lua:65: in function 'key_func'\n        ...er-rust/scoper-rust/telescope/lua/telescope/mappings.lua:290: in function <...er-rust/scoper-rust/telescope/l\nua/telescope/mappings.lua:289>\nPress ENTER or type command to continue"
+    },
+    {
+      "pair": 2,
+      "mode": "rust",
+      "error": "reopen grep: Scoper terminal fixture ready\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n\nE5108: Lua: ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: Vim:Lua callback: ...r-rust/scoper-rust/tel\nescope/lua/telescope/async_job.lua:138: detach\nstack traceback:\n        [C]: in function 'assert'\n        ...r-rust/scoper-rust/telescope/lua/telescope/async_job.lua:138: in function <...r-rust/scoper-rust/telescope/lu\na/telescope/async_job.lua:137>\n        [C]: in function 'nvim_win_close'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: in function 'unmount'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:872: in function 'close_windows'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:1634: in function 'on_close_prompt'\n        ...ust/scoper-rust/telescope/lua/telescope/actions/init.lua:382: in function 'run_replace_or_original'\n        ...-rust/scoper-rust/telescope/lua/telescope/actions/mt.lua:65: in function 'key_func'\n        ...er-rust/scoper-rust/telescope/lua/telescope/mappings.lua:290: in function <...er-rust/scoper-rust/telescope/l\nua/telescope/mappings.lua:289>\nstack traceback:\n        [C]: in function 'nvim_win_close'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: in function 'unmount'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:872: in function 'close_windows'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:1634: in function 'on_close_prompt'\n        ...ust/scoper-rust/telescope/lua/telescope/actions/init.lua:382: in function 'run_replace_or_original'\n        ...-rust/scoper-rust/telescope/lua/telescope/actions/mt.lua:65: in function 'key_func'\n        ...er-rust/scoper-rust/telescope/lua/telescope/mappings.lua:290: in function <...er-rust/scoper-rust/telescope/l\nua/telescope/mappings.lua:289>\nPress ENTER or type command to continue"
+    },
+    {
+      "pair": 2,
+      "mode": "legacy",
+      "error": "reopen grep: Scoper terminal fixture ready\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n\nE5108: Lua: ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: Vim:Lua callback: ...r-rust/scoper-rust/tel\nescope/lua/telescope/async_job.lua:138: detach\nstack traceback:\n        [C]: in function 'assert'\n        ...r-rust/scoper-rust/telescope/lua/telescope/async_job.lua:138: in function <...r-rust/scoper-rust/telescope/lu\na/telescope/async_job.lua:137>\n        [C]: in function 'nvim_win_close'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: in function 'unmount'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:872: in function 'close_windows'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:1634: in function 'on_close_prompt'\n        ...ust/scoper-rust/telescope/lua/telescope/actions/init.lua:382: in function 'run_replace_or_original'\n        ...-rust/scoper-rust/telescope/lua/telescope/actions/mt.lua:65: in function 'key_func'\n        ...er-rust/scoper-rust/telescope/lua/telescope/mappings.lua:290: in function <...er-rust/scoper-rust/telescope/l\nua/telescope/mappings.lua:289>\nstack traceback:\n        [C]: in function 'nvim_win_close'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: in function 'unmount'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:872: in function 'close_windows'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:1634: in function 'on_close_prompt'\n        ...ust/scoper-rust/telescope/lua/telescope/actions/init.lua:382: in function 'run_replace_or_original'\n        ...-rust/scoper-rust/telescope/lua/telescope/actions/mt.lua:65: in function 'key_func'\n        ...er-rust/scoper-rust/telescope/lua/telescope/mappings.lua:290: in function <...er-rust/scoper-rust/telescope/l\nua/telescope/mappings.lua:289>\nPress ENTER or type command to continue"
+    },
+    {
+      "pair": 3,
+      "mode": "legacy",
+      "error": "reopen grep: Scoper terminal fixture ready\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n\nE5108: Lua: ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: Vim:Lua callback: ...r-rust/scoper-rust/tel\nescope/lua/telescope/async_job.lua:138: detach\nstack traceback:\n        [C]: in function 'assert'\n        ...r-rust/scoper-rust/telescope/lua/telescope/async_job.lua:138: in function <...r-rust/scoper-rust/telescope/lu\na/telescope/async_job.lua:137>\n        [C]: in function 'nvim_win_close'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: in function 'unmount'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:872: in function 'close_windows'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:1634: in function 'on_close_prompt'\n        ...ust/scoper-rust/telescope/lua/telescope/actions/init.lua:382: in function 'run_replace_or_original'\n        ...-rust/scoper-rust/telescope/lua/telescope/actions/mt.lua:65: in function 'key_func'\n        ...er-rust/scoper-rust/telescope/lua/telescope/mappings.lua:290: in function <...er-rust/scoper-rust/telescope/l\nua/telescope/mappings.lua:289>\nstack traceback:\n        [C]: in function 'nvim_win_close'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: in function 'unmount'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:872: in function 'close_windows'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:1634: in function 'on_close_prompt'\n        ...ust/scoper-rust/telescope/lua/telescope/actions/init.lua:382: in function 'run_replace_or_original'\n        ...-rust/scoper-rust/telescope/lua/telescope/actions/mt.lua:65: in function 'key_func'\n        ...er-rust/scoper-rust/telescope/lua/telescope/mappings.lua:290: in function <...er-rust/scoper-rust/telescope/l\nua/telescope/mappings.lua:289>\nPress ENTER or type command to continue"
+    },
+    {
+      "pair": 5,
+      "mode": "legacy",
+      "error": "reopen grep: Scoper terminal fixture ready\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n\nE5108: Lua: ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: Vim:Lua callback: ...r-rust/scoper-rust/tel\nescope/lua/telescope/async_job.lua:138: detach\nstack traceback:\n        [C]: in function 'assert'\n        ...r-rust/scoper-rust/telescope/lua/telescope/async_job.lua:138: in function <...r-rust/scoper-rust/telescope/lu\na/telescope/async_job.lua:137>\n        [C]: in function 'nvim_win_close'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: in function 'unmount'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:872: in function 'close_windows'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:1634: in function 'on_close_prompt'\n        ...ust/scoper-rust/telescope/lua/telescope/actions/init.lua:382: in function 'run_replace_or_original'\n        ...-rust/scoper-rust/telescope/lua/telescope/actions/mt.lua:65: in function 'key_func'\n        ...er-rust/scoper-rust/telescope/lua/telescope/mappings.lua:290: in function <...er-rust/scoper-rust/telescope/l\nua/telescope/mappings.lua:289>\nstack traceback:\n        [C]: in function 'nvim_win_close'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: in function 'unmount'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:872: in function 'close_windows'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:1634: in function 'on_close_prompt'\n        ...ust/scoper-rust/telescope/lua/telescope/actions/init.lua:382: in function 'run_replace_or_original'\n        ...-rust/scoper-rust/telescope/lua/telescope/actions/mt.lua:65: in function 'key_func'\n        ...er-rust/scoper-rust/telescope/lua/telescope/mappings.lua:290: in function <...er-rust/scoper-rust/telescope/l\nua/telescope/mappings.lua:289>\nPress ENTER or type command to continue"
+    },
+    {
+      "pair": 7,
+      "mode": "rust",
+      "error": "reopen grep: Scoper terminal fixture ready\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n\nE5108: Lua: ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: Vim:Lua callback: ...r-rust/scoper-rust/tel\nescope/lua/telescope/async_job.lua:138: detach\nstack traceback:\n        [C]: in function 'assert'\n        ...r-rust/scoper-rust/telescope/lua/telescope/async_job.lua:138: in function <...r-rust/scoper-rust/telescope/lu\na/telescope/async_job.lua:137>\n        [C]: in function 'nvim_win_close'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: in function 'unmount'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:872: in function 'close_windows'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:1634: in function 'on_close_prompt'\n        ...ust/scoper-rust/telescope/lua/telescope/actions/init.lua:382: in function 'run_replace_or_original'\n        ...-rust/scoper-rust/telescope/lua/telescope/actions/mt.lua:65: in function 'key_func'\n        ...er-rust/scoper-rust/telescope/lua/telescope/mappings.lua:290: in function <...er-rust/scoper-rust/telescope/l\nua/telescope/mappings.lua:289>\nstack traceback:\n        [C]: in function 'nvim_win_close'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: in function 'unmount'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:872: in function 'close_windows'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:1634: in function 'on_close_prompt'\n        ...ust/scoper-rust/telescope/lua/telescope/actions/init.lua:382: in function 'run_replace_or_original'\n        ...-rust/scoper-rust/telescope/lua/telescope/actions/mt.lua:65: in function 'key_func'\n        ...er-rust/scoper-rust/telescope/lua/telescope/mappings.lua:290: in function <...er-rust/scoper-rust/telescope/l\nua/telescope/mappings.lua:289>\nPress ENTER or type command to continue"
+    },
+    {
+      "pair": 8,
+      "mode": "rust",
+      "error": "reopen grep: Scoper terminal fixture ready\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n\nE5108: Lua: ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: Vim:Lua callback: ...r-rust/scoper-rust/tel\nescope/lua/telescope/async_job.lua:138: detach\nstack traceback:\n        [C]: in function 'assert'\n        ...r-rust/scoper-rust/telescope/lua/telescope/async_job.lua:138: in function <...r-rust/scoper-rust/telescope/lu\na/telescope/async_job.lua:137>\n        [C]: in function 'nvim_win_close'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: in function 'unmount'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:872: in function 'close_windows'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:1634: in function 'on_close_prompt'\n        ...ust/scoper-rust/telescope/lua/telescope/actions/init.lua:382: in function 'run_replace_or_original'\n        ...-rust/scoper-rust/telescope/lua/telescope/actions/mt.lua:65: in function 'key_func'\n        ...er-rust/scoper-rust/telescope/lua/telescope/mappings.lua:290: in function <...er-rust/scoper-rust/telescope/l\nua/telescope/mappings.lua:289>\nstack traceback:\n        [C]: in function 'nvim_win_close'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: in function 'unmount'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:872: in function 'close_windows'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:1634: in function 'on_close_prompt'\n        ...ust/scoper-rust/telescope/lua/telescope/actions/init.lua:382: in function 'run_replace_or_original'\n        ...-rust/scoper-rust/telescope/lua/telescope/actions/mt.lua:65: in function 'key_func'\n        ...er-rust/scoper-rust/telescope/lua/telescope/mappings.lua:290: in function <...er-rust/scoper-rust/telescope/l\nua/telescope/mappings.lua:289>\nPress ENTER or type command to continue"
+    },
+    {
+      "pair": 8,
+      "mode": "legacy",
+      "error": "reopen grep: Scoper terminal fixture ready\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n\nE5108: Lua: ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: Vim:Lua callback: ...r-rust/scoper-rust/tel\nescope/lua/telescope/async_job.lua:138: detach\nstack traceback:\n        [C]: in function 'assert'\n        ...r-rust/scoper-rust/telescope/lua/telescope/async_job.lua:138: in function <...r-rust/scoper-rust/telescope/lu\na/telescope/async_job.lua:137>\n        [C]: in function 'nvim_win_close'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: in function 'unmount'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:872: in function 'close_windows'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:1634: in function 'on_close_prompt'\n        ...ust/scoper-rust/telescope/lua/telescope/actions/init.lua:382: in function 'run_replace_or_original'\n        ...-rust/scoper-rust/telescope/lua/telescope/actions/mt.lua:65: in function 'key_func'\n        ...er-rust/scoper-rust/telescope/lua/telescope/mappings.lua:290: in function <...er-rust/scoper-rust/telescope/l\nua/telescope/mappings.lua:289>\nstack traceback:\n        [C]: in function 'nvim_win_close'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: in function 'unmount'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:872: in function 'close_windows'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:1634: in function 'on_close_prompt'\n        ...ust/scoper-rust/telescope/lua/telescope/actions/init.lua:382: in function 'run_replace_or_original'\n        ...-rust/scoper-rust/telescope/lua/telescope/actions/mt.lua:65: in function 'key_func'\n        ...er-rust/scoper-rust/telescope/lua/telescope/mappings.lua:290: in function <...er-rust/scoper-rust/telescope/l\nua/telescope/mappings.lua:289>\nPress ENTER or type command to continue"
+    },
+    {
+      "pair": 11,
+      "mode": "legacy",
+      "error": "reopen grep: Scoper terminal fixture ready\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n\nE5108: Lua: ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: Vim:Lua callback: ...r-rust/scoper-rust/tel\nescope/lua/telescope/async_job.lua:138: detach\nstack traceback:\n        [C]: in function 'assert'\n        ...r-rust/scoper-rust/telescope/lua/telescope/async_job.lua:138: in function <...r-rust/scoper-rust/telescope/lu\na/telescope/async_job.lua:137>\n        [C]: in function 'nvim_win_close'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: in function 'unmount'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:872: in function 'close_windows'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:1634: in function 'on_close_prompt'\n        ...ust/scoper-rust/telescope/lua/telescope/actions/init.lua:382: in function 'run_replace_or_original'\n        ...-rust/scoper-rust/telescope/lua/telescope/actions/mt.lua:65: in function 'key_func'\n        ...er-rust/scoper-rust/telescope/lua/telescope/mappings.lua:290: in function <...er-rust/scoper-rust/telescope/l\nua/telescope/mappings.lua:289>\nstack traceback:\n        [C]: in function 'nvim_win_close'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: in function 'unmount'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:872: in function 'close_windows'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:1634: in function 'on_close_prompt'\n        ...ust/scoper-rust/telescope/lua/telescope/actions/init.lua:382: in function 'run_replace_or_original'\n        ...-rust/scoper-rust/telescope/lua/telescope/actions/mt.lua:65: in function 'key_func'\n        ...er-rust/scoper-rust/telescope/lua/telescope/mappings.lua:290: in function <...er-rust/scoper-rust/telescope/l\nua/telescope/mappings.lua:289>\nPress ENTER or type command to continue"
+    },
+    {
+      "pair": 12,
+      "mode": "rust",
+      "error": "reopen grep: Scoper terminal fixture ready\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n\nE5108: Lua: ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: Vim:Lua callback: ...r-rust/scoper-rust/tel\nescope/lua/telescope/async_job.lua:138: detach\nstack traceback:\n        [C]: in function 'assert'\n        ...r-rust/scoper-rust/telescope/lua/telescope/async_job.lua:138: in function <...r-rust/scoper-rust/telescope/lu\na/telescope/async_job.lua:137>\n        [C]: in function 'nvim_win_close'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: in function 'unmount'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:872: in function 'close_windows'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:1634: in function 'on_close_prompt'\n        ...ust/scoper-rust/telescope/lua/telescope/actions/init.lua:382: in function 'run_replace_or_original'\n        ...-rust/scoper-rust/telescope/lua/telescope/actions/mt.lua:65: in function 'key_func'\n        ...er-rust/scoper-rust/telescope/lua/telescope/mappings.lua:290: in function <...er-rust/scoper-rust/telescope/l\nua/telescope/mappings.lua:289>\nstack traceback:\n        [C]: in function 'nvim_win_close'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: in function 'unmount'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:872: in function 'close_windows'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:1634: in function 'on_close_prompt'\n        ...ust/scoper-rust/telescope/lua/telescope/actions/init.lua:382: in function 'run_replace_or_original'\n        ...-rust/scoper-rust/telescope/lua/telescope/actions/mt.lua:65: in function 'key_func'\n        ...er-rust/scoper-rust/telescope/lua/telescope/mappings.lua:290: in function <...er-rust/scoper-rust/telescope/l\nua/telescope/mappings.lua:289>\nPress ENTER or type command to continue"
+    },
+    {
+      "pair": 13,
+      "mode": "legacy",
+      "error": "reopen grep: Scoper terminal fixture ready\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n\nE5108: Lua: ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: Vim:Lua callback: ...r-rust/scoper-rust/tel\nescope/lua/telescope/async_job.lua:138: detach\nstack traceback:\n        [C]: in function 'assert'\n        ...r-rust/scoper-rust/telescope/lua/telescope/async_job.lua:138: in function <...r-rust/scoper-rust/telescope/lu\na/telescope/async_job.lua:137>\n        [C]: in function 'nvim_win_close'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: in function 'unmount'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:872: in function 'close_windows'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:1634: in function 'on_close_prompt'\n        ...ust/scoper-rust/telescope/lua/telescope/actions/init.lua:382: in function 'run_replace_or_original'\n        ...-rust/scoper-rust/telescope/lua/telescope/actions/mt.lua:65: in function 'key_func'\n        ...er-rust/scoper-rust/telescope/lua/telescope/mappings.lua:290: in function <...er-rust/scoper-rust/telescope/l\nua/telescope/mappings.lua:289>\nstack traceback:\n        [C]: in function 'nvim_win_close'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: in function 'unmount'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:872: in function 'close_windows'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:1634: in function 'on_close_prompt'\n        ...ust/scoper-rust/telescope/lua/telescope/actions/init.lua:382: in function 'run_replace_or_original'\n        ...-rust/scoper-rust/telescope/lua/telescope/actions/mt.lua:65: in function 'key_func'\n        ...er-rust/scoper-rust/telescope/lua/telescope/mappings.lua:290: in function <...er-rust/scoper-rust/telescope/l\nua/telescope/mappings.lua:289>\nPress ENTER or type command to continue"
+    },
+    {
+      "pair": 16,
+      "mode": "rust",
+      "error": "reopen grep: Scoper terminal fixture ready\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n\nE5108: Lua: ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: Vim:Lua callback: ...r-rust/scoper-rust/tel\nescope/lua/telescope/async_job.lua:138: detach\nstack traceback:\n        [C]: in function 'assert'\n        ...r-rust/scoper-rust/telescope/lua/telescope/async_job.lua:138: in function <...r-rust/scoper-rust/telescope/lu\na/telescope/async_job.lua:137>\n        [C]: in function 'nvim_win_close'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: in function 'unmount'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:872: in function 'close_windows'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:1634: in function 'on_close_prompt'\n        ...ust/scoper-rust/telescope/lua/telescope/actions/init.lua:382: in function 'run_replace_or_original'\n        ...-rust/scoper-rust/telescope/lua/telescope/actions/mt.lua:65: in function 'key_func'\n        ...er-rust/scoper-rust/telescope/lua/telescope/mappings.lua:290: in function <...er-rust/scoper-rust/telescope/l\nua/telescope/mappings.lua:289>\nstack traceback:\n        [C]: in function 'nvim_win_close'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: in function 'unmount'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:872: in function 'close_windows'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:1634: in function 'on_close_prompt'\n        ...ust/scoper-rust/telescope/lua/telescope/actions/init.lua:382: in function 'run_replace_or_original'\n        ...-rust/scoper-rust/telescope/lua/telescope/actions/mt.lua:65: in function 'key_func'\n        ...er-rust/scoper-rust/telescope/lua/telescope/mappings.lua:290: in function <...er-rust/scoper-rust/telescope/l\nua/telescope/mappings.lua:289>\nPress ENTER or type command to continue"
+    },
+    {
+      "pair": 18,
+      "mode": "rust",
+      "error": "reopen grep: Scoper terminal fixture ready\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n\nE5108: Lua: ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: Vim:Lua callback: ...r-rust/scoper-rust/tel\nescope/lua/telescope/async_job.lua:138: detach\nstack traceback:\n        [C]: in function 'assert'\n        ...r-rust/scoper-rust/telescope/lua/telescope/async_job.lua:138: in function <...r-rust/scoper-rust/telescope/lu\na/telescope/async_job.lua:137>\n        [C]: in function 'nvim_win_close'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: in function 'unmount'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:872: in function 'close_windows'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:1634: in function 'on_close_prompt'\n        ...ust/scoper-rust/telescope/lua/telescope/actions/init.lua:382: in function 'run_replace_or_original'\n        ...-rust/scoper-rust/telescope/lua/telescope/actions/mt.lua:65: in function 'key_func'\n        ...er-rust/scoper-rust/telescope/lua/telescope/mappings.lua:290: in function <...er-rust/scoper-rust/telescope/l\nua/telescope/mappings.lua:289>\nstack traceback:\n        [C]: in function 'nvim_win_close'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: in function 'unmount'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:872: in function 'close_windows'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:1634: in function 'on_close_prompt'\n        ...ust/scoper-rust/telescope/lua/telescope/actions/init.lua:382: in function 'run_replace_or_original'\n        ...-rust/scoper-rust/telescope/lua/telescope/actions/mt.lua:65: in function 'key_func'\n        ...er-rust/scoper-rust/telescope/lua/telescope/mappings.lua:290: in function <...er-rust/scoper-rust/telescope/l\nua/telescope/mappings.lua:289>\nPress ENTER or type command to continue"
+    },
+    {
+      "pair": 19,
+      "mode": "legacy",
+      "error": "reopen grep: Scoper terminal fixture ready\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n\nE5108: Lua: ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: Vim:Lua callback: ...r-rust/scoper-rust/tel\nescope/lua/telescope/async_job.lua:138: detach\nstack traceback:\n        [C]: in function 'assert'\n        ...r-rust/scoper-rust/telescope/lua/telescope/async_job.lua:138: in function <...r-rust/scoper-rust/telescope/lu\na/telescope/async_job.lua:137>\n        [C]: in function 'nvim_win_close'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: in function 'unmount'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:872: in function 'close_windows'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:1634: in function 'on_close_prompt'\n        ...ust/scoper-rust/telescope/lua/telescope/actions/init.lua:382: in function 'run_replace_or_original'\n        ...-rust/scoper-rust/telescope/lua/telescope/actions/mt.lua:65: in function 'key_func'\n        ...er-rust/scoper-rust/telescope/lua/telescope/mappings.lua:290: in function <...er-rust/scoper-rust/telescope/l\nua/telescope/mappings.lua:289>\nstack traceback:\n        [C]: in function 'nvim_win_close'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: in function 'unmount'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:872: in function 'close_windows'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:1634: in function 'on_close_prompt'\n        ...ust/scoper-rust/telescope/lua/telescope/actions/init.lua:382: in function 'run_replace_or_original'\n        ...-rust/scoper-rust/telescope/lua/telescope/actions/mt.lua:65: in function 'key_func'\n        ...er-rust/scoper-rust/telescope/lua/telescope/mappings.lua:290: in function <...er-rust/scoper-rust/telescope/l\nua/telescope/mappings.lua:289>\nPress ENTER or type command to continue"
+    },
+    {
+      "pair": 19,
+      "mode": "rust",
+      "error": "reopen grep: Scoper terminal fixture ready\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n\nE5108: Lua: ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: Vim:Lua callback: ...r-rust/scoper-rust/tel\nescope/lua/telescope/async_job.lua:138: detach\nstack traceback:\n        [C]: in function 'assert'\n        ...r-rust/scoper-rust/telescope/lua/telescope/async_job.lua:138: in function <...r-rust/scoper-rust/telescope/lu\na/telescope/async_job.lua:137>\n        [C]: in function 'nvim_win_close'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: in function 'unmount'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:872: in function 'close_windows'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:1634: in function 'on_close_prompt'\n        ...ust/scoper-rust/telescope/lua/telescope/actions/init.lua:382: in function 'run_replace_or_original'\n        ...-rust/scoper-rust/telescope/lua/telescope/actions/mt.lua:65: in function 'key_func'\n        ...er-rust/scoper-rust/telescope/lua/telescope/mappings.lua:290: in function <...er-rust/scoper-rust/telescope/l\nua/telescope/mappings.lua:289>\nstack traceback:\n        [C]: in function 'nvim_win_close'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: in function 'unmount'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:872: in function 'close_windows'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:1634: in function 'on_close_prompt'\n        ...ust/scoper-rust/telescope/lua/telescope/actions/init.lua:382: in function 'run_replace_or_original'\n        ...-rust/scoper-rust/telescope/lua/telescope/actions/mt.lua:65: in function 'key_func'\n        ...er-rust/scoper-rust/telescope/lua/telescope/mappings.lua:290: in function <...er-rust/scoper-rust/telescope/l\nua/telescope/mappings.lua:289>\nPress ENTER or type command to continue"
+    },
+    {
+      "pair": 20,
+      "mode": "rust",
+      "error": "reopen grep: Scoper terminal fixture ready\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n\nE5108: Lua: ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: Vim:Lua callback: ...r-rust/scoper-rust/tel\nescope/lua/telescope/async_job.lua:138: detach\nstack traceback:\n        [C]: in function 'assert'\n        ...r-rust/scoper-rust/telescope/lua/telescope/async_job.lua:138: in function <...r-rust/scoper-rust/telescope/lu\na/telescope/async_job.lua:137>\n        [C]: in function 'nvim_win_close'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: in function 'unmount'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:872: in function 'close_windows'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:1634: in function 'on_close_prompt'\n        ...ust/scoper-rust/telescope/lua/telescope/actions/init.lua:382: in function 'run_replace_or_original'\n        ...-rust/scoper-rust/telescope/lua/telescope/actions/mt.lua:65: in function 'key_func'\n        ...er-rust/scoper-rust/telescope/lua/telescope/mappings.lua:290: in function <...er-rust/scoper-rust/telescope/l\nua/telescope/mappings.lua:289>\nstack traceback:\n        [C]: in function 'nvim_win_close'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: in function 'unmount'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:872: in function 'close_windows'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:1634: in function 'on_close_prompt'\n        ...ust/scoper-rust/telescope/lua/telescope/actions/init.lua:382: in function 'run_replace_or_original'\n        ...-rust/scoper-rust/telescope/lua/telescope/actions/mt.lua:65: in function 'key_func'\n        ...er-rust/scoper-rust/telescope/lua/telescope/mappings.lua:290: in function <...er-rust/scoper-rust/telescope/l\nua/telescope/mappings.lua:289>\nPress ENTER or type command to continue"
+    },
+    {
+      "pair": 25,
+      "mode": "legacy",
+      "error": "reopen grep: Scoper terminal fixture ready\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n\nE5108: Lua: ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: Vim:Lua callback: ...r-rust/scoper-rust/tel\nescope/lua/telescope/async_job.lua:138: detach\nstack traceback:\n        [C]: in function 'assert'\n        ...r-rust/scoper-rust/telescope/lua/telescope/async_job.lua:138: in function <...r-rust/scoper-rust/telescope/lu\na/telescope/async_job.lua:137>\n        [C]: in function 'nvim_win_close'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: in function 'unmount'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:872: in function 'close_windows'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:1634: in function 'on_close_prompt'\n        ...ust/scoper-rust/telescope/lua/telescope/actions/init.lua:382: in function 'run_replace_or_original'\n        ...-rust/scoper-rust/telescope/lua/telescope/actions/mt.lua:65: in function 'key_func'\n        ...er-rust/scoper-rust/telescope/lua/telescope/mappings.lua:290: in function <...er-rust/scoper-rust/telescope/l\nua/telescope/mappings.lua:289>\nstack traceback:\n        [C]: in function 'nvim_win_close'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:137: in function 'unmount'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:872: in function 'close_windows'\n        ...per-rust/scoper-rust/telescope/lua/telescope/pickers.lua:1634: in function 'on_close_prompt'\n        ...ust/scoper-rust/telescope/lua/telescope/actions/init.lua:382: in function 'run_replace_or_original'\n        ...-rust/scoper-rust/telescope/lua/telescope/actions/mt.lua:65: in function 'key_func'\n        ...er-rust/scoper-rust/telescope/lua/telescope/mappings.lua:290: in function <...er-rust/scoper-rust/telescope/l\nua/telescope/mappings.lua:289>\nPress ENTER or type command to continue"
+    }
+  ]
+}

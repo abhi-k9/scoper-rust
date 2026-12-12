@@ -1,7 +1,7 @@
 -- Real Telescope and rg. The three arguments are absolute, preinstalled runtime paths.
 local plugin, plenary, telescope = assert(arg[1]), assert(arg[2]), assert(arg[3])
 local temp = vim.fn.tempname()
-local root = temp .. "/project"
+local root = arg[8] and vim.fs.normalize(arg[8]) or temp .. "/project"
 for _, kind in ipairs({ "DATA", "CACHE", "CONFIG", "STATE" }) do
   vim.env["XDG_" .. kind .. "_HOME"] = temp .. "/" .. kind
 end
@@ -16,7 +16,10 @@ vim.g.scoper_picker = "telescope"
 local native_compile
 local scope = require("scoper.scope")
 local reference_compile = scope.compile
-if arg[4] then
+local backend
+if arg[4] == "installed" then
+  backend = { mode = assert(arg[5]), executable = assert(arg[6]), library = assert(arg[7]) }
+elseif arg[4] then
   vim.opt.runtimepath:prepend(arg[4])
   local compile = require("scoper.native").load(assert(arg[5]))
   native_compile = function(definition, cwd)
@@ -25,17 +28,21 @@ if arg[4] then
 end
 
 local function exercise()
-  vim.fn.mkdir(root .. "/src/generated", "p")
-  for i = 1, 1024 do
-    local sub = i % 2 == 0 and "generated/" or ""
-    assert(vim.fn.writefile({ "Surface" }, root .. "/src/" .. sub .. i .. ".cpp") == 0)
+  -- The paired driver owns a shared fixture, and each editor owns its state.
+  if not vim.uv.fs_stat(root) then
+    vim.fn.mkdir(root .. "/src/generated", "p")
+    for i = 1, 1024 do
+      local sub = i % 2 == 0 and "generated/" or ""
+      assert(vim.fn.writefile({ "Surface" }, root .. "/src/" .. sub .. i .. ".cpp") == 0)
+    end
   end
   require("telescope").setup({ defaults = { preview = false }, pickers = {
     find_files = { find_command = { "rg", "--files", "--no-config" }, previewer = false },
     live_grep = { previewer = false },
   } })
   local scoper = require("scoper")
-  scoper.setup({ project = { root = root }, lsp = { mode = "disabled" } })
+  scoper.setup({ project = { root = root }, lsp = { mode = "disabled" }, backend = backend })
+  if backend then assert(require("scoper.backend").name == backend.mode) end
   scoper.add({ "src/**/*.cpp" })
   scoper.exclude({ "generated" })
   scoper.toggle()
@@ -59,13 +66,28 @@ local function exercise()
       for entry in picker.manager:iter() do
         local file = (entry.filename or entry.value):gsub("\\", "/")
         local number = assert(tonumber(file:match("^src/(%d+)%.cpp$")), file)
-        assert(number % 2 == 1 and not seen[number], file)
+        assert(number >= 1 and number <= 1024 and number % 2 == 1 and not seen[number], file)
         seen[number] = true
       end
       assert(vim.tbl_count(seen) == 512, "incomplete " .. op .. " results")
       require("telescope.actions").close(prompt)
     end
     return sample
+  end
+  if backend then
+    local lines = require("telescope.async_job").LinesPipe
+    local read = lines.read
+    measure(reference_compile) -- warm Telescope on this editor and verify every result
+    if vim.version().minor == 12 then
+      -- A pending iterator can resume after cancellation. It must see EOF
+      -- without registering another callback on a closed handle.
+      local pipe = lines()
+      pipe:close()
+      assert(pipe:read() == nil, "read resumed on a cancelled Telescope job")
+    else
+      assert(lines.read == read, "Neovim 0.13 must use Telescope's own reader")
+    end
+    return measure(reference_compile)
   end
   local reference, candidate = {}, {}
   for run = 1, 25 do

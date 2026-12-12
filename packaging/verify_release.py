@@ -37,6 +37,9 @@ def verify(folder, tag, revision):
                     raise ValueError(f"unexpected member type for {path}")
                 return bundle.extractfile(info).read()
 
+            for filename in ("install.py", "runtime.patch"):
+                if member("editor/" + filename) != (Path("packaging/editor") / filename).read_bytes():
+                    raise ValueError(f"editor installer mismatch for {archive}")
             manifest = json.loads(member("native.json"))
             expected = dict(format=1, target=target, protocol=1, matcher_abi=1,
                             checkout=revision, cli=cli, library=library,

@@ -1,0 +1,226 @@
+{
+  "pairs": 25,
+  "p95_ms": {
+    "legacy": {
+      "find_first_row_ms": 180.82640000000083,
+      "grep_first_row_ms": 227.8911999999309
+    },
+    "rust": {
+      "find_first_row_ms": 180.34110000007786,
+      "grep_first_row_ms": 222.80579999994643
+    }
+  },
+  "samples": {
+    "legacy": [
+      {
+        "find_first_row_ms": 172.01010000007955,
+        "grep_first_row_ms": 214.4909999999527
+      },
+      {
+        "find_first_row_ms": 167.8321000000551,
+        "grep_first_row_ms": 210.56540000006407
+      },
+      {
+        "find_first_row_ms": 168.64329999998517,
+        "grep_first_row_ms": 198.24770000002445
+      },
+      {
+        "find_first_row_ms": 170.0792999999976,
+        "grep_first_row_ms": 225.51429999998618
+      },
+      {
+        "find_first_row_ms": 171.80210000003626,
+        "grep_first_row_ms": 227.34239999999772
+      },
+      {
+        "find_first_row_ms": 169.4178999999849,
+        "grep_first_row_ms": 227.8911999999309
+      },
+      {
+        "find_first_row_ms": 170.03939999995055,
+        "grep_first_row_ms": 242.07229999990432
+      },
+      {
+        "find_first_row_ms": 180.82640000000083,
+        "grep_first_row_ms": 214.00810000000092
+      },
+      {
+        "find_first_row_ms": 175.77610000000732,
+        "grep_first_row_ms": 199.8707000000195
+      },
+      {
+        "find_first_row_ms": 169.04980000003889,
+        "grep_first_row_ms": 217.7195000000438
+      },
+      {
+        "find_first_row_ms": 171.44849999999678,
+        "grep_first_row_ms": 206.2200999999959
+      },
+      {
+        "find_first_row_ms": 166.62670000005164,
+        "grep_first_row_ms": 194.78249999997388
+      },
+      {
+        "find_first_row_ms": 174.29220000008172,
+        "grep_first_row_ms": 196.73629999999775
+      },
+      {
+        "find_first_row_ms": 169.8249000000942,
+        "grep_first_row_ms": 195.3224000000091
+      },
+      {
+        "find_first_row_ms": 169.59289999999783,
+        "grep_first_row_ms": 210.4937000000291
+      },
+      {
+        "find_first_row_ms": 170.27029999997012,
+        "grep_first_row_ms": 205.18760000004477
+      },
+      {
+        "find_first_row_ms": 172.51229999999396,
+        "grep_first_row_ms": 193.35790000002362
+      },
+      {
+        "find_first_row_ms": 174.42830000004506,
+        "grep_first_row_ms": 203.04780000003575
+      },
+      {
+        "find_first_row_ms": 166.10500000001593,
+        "grep_first_row_ms": 212.09369999996852
+      },
+      {
+        "find_first_row_ms": 167.17589999996108,
+        "grep_first_row_ms": 196.57539999991513
+      },
+      {
+        "find_first_row_ms": 167.54979999996067,
+        "grep_first_row_ms": 197.67079999996895
+      },
+      {
+        "find_first_row_ms": 170.31829999996262,
+        "grep_first_row_ms": 206.9075999999086
+      },
+      {
+        "find_first_row_ms": 171.5167999999494,
+        "grep_first_row_ms": 195.18679999998767
+      },
+      {
+        "find_first_row_ms": 198.21309999997538,
+        "grep_first_row_ms": 227.41469999994024
+      },
+      {
+        "find_first_row_ms": 176.07989999999063,
+        "grep_first_row_ms": 198.56849999996484
+      }
+    ],
+    "rust": [
+      {
+        "find_first_row_ms": 165.77209999991283,
+        "grep_first_row_ms": 198.02310000000034
+      },
+      {
+        "find_first_row_ms": 180.34110000007786,
+        "grep_first_row_ms": 204.40959999996267
+      },
+      {
+        "find_first_row_ms": 168.22869999998602,
+        "grep_first_row_ms": 204.2848999999478
+      },
+      {
+        "find_first_row_ms": 163.70289999997567,
+        "grep_first_row_ms": 206.07670000003964
+      },
+      {
+        "find_first_row_ms": 161.7949999999837,
+        "grep_first_row_ms": 188.17999999998847
+      },
+      {
+        "find_first_row_ms": 172.77649999994082,
+        "grep_first_row_ms": 186.78160000001753
+      },
+      {
+        "find_first_row_ms": 164.18780000003608,
+        "grep_first_row_ms": 187.75940000000446
+      },
+      {
+        "find_first_row_ms": 158.39840000001004,
+        "grep_first_row_ms": 215.35879999998997
+      },
+      {
+        "find_first_row_ms": 163.48549999997886,
+        "grep_first_row_ms": 222.80579999994643
+      },
+      {
+        "find_first_row_ms": 163.60320000001138,
+        "grep_first_row_ms": 199.76599999995415
+      },
+      {
+        "find_first_row_ms": 157.5702000000092,
+        "grep_first_row_ms": 188.50429999997687
+      },
+      {
+        "find_first_row_ms": 158.20010000004459,
+        "grep_first_row_ms": 183.57700000001387
+      },
+      {
+        "find_first_row_ms": 162.43070000007265,
+        "grep_first_row_ms": 210.26979999999185
+      },
+      {
+        "find_first_row_ms": 159.98439999998482,
+        "grep_first_row_ms": 186.3856999999598
+      },
+      {
+        "find_first_row_ms": 165.81270000006043,
+        "grep_first_row_ms": 207.16729999992367
+      },
+      {
+        "find_first_row_ms": 160.12299999999868,
+        "grep_first_row_ms": 214.0550000000303
+      },
+      {
+        "find_first_row_ms": 162.26940000001377,
+        "grep_first_row_ms": 188.25319999996282
+      },
+      {
+        "find_first_row_ms": 158.06869999994433,
+        "grep_first_row_ms": 213.4560000000647
+      },
+      {
+        "find_first_row_ms": 161.85999999993328,
+        "grep_first_row_ms": 184.7855000000891
+      },
+      {
+        "find_first_row_ms": 162.48059999998077,
+        "grep_first_row_ms": 199.82550000008814
+      },
+      {
+        "find_first_row_ms": 171.33939999996528,
+        "grep_first_row_ms": 189.98600000008992
+      },
+      {
+        "find_first_row_ms": 159.36890000000403,
+        "grep_first_row_ms": 189.1913999999133
+      },
+      {
+        "find_first_row_ms": 163.38150000001406,
+        "grep_first_row_ms": 206.81130000002668
+      },
+      {
+        "find_first_row_ms": 216.69520000000375,
+        "grep_first_row_ms": 286.4671999999473
+      },
+      {
+        "find_first_row_ms": 159.49650000004567,
+        "grep_first_row_ms": 205.3204999999707
+      }
+    ]
+  },
+  "failures": [
+    {
+      "pair": 7,
+      "mode": "legacy",
+      "error": "reopen grep: Scoper terminal fixture ready\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n\nE5108: Lua: ...per-rust\\scoper-rust\\telescope/lua/telescope/pickers.lua:137: Vim:Lua callback: ...r-rust\\scoper-rust\\tel\nescope/lua/telescope/async_job.lua:138: detach\nstack traceback:\n        [C]: in function 'assert'\n        ...r-rust\\scoper-rust\\telescope/lua/telescope/async_job.lua:138: in function <...r-rust\\scoper-rust\\telescope/lu\na/telescope/async_job.lua:137>\n        [C]: in function 'nvim_win_close'\n        ...per-rust\\scoper-rust\\telescope/lua/telescope/pickers.lua:137: in function 'unmount'\n        ...per-rust\\scoper-rust\\telescope/lua/telescope/pickers.lua:872: in function 'close_windows'\n        ...per-rust\\scoper-rust\\telescope/lua/telescope/pickers.lua:1634: in function 'on_close_prompt'\n        ...ust\\scoper-rust\\telescope/lua/telescope/actions/init.lua:382: in function 'run_replace_or_original'\n        ...-rust\\scoper-rust\\telescope/lua/telescope/actions/mt.lua:65: in function 'key_func'\n        ...er-rust\\scoper-rust\\telescope/lua/telescope/mappings.lua:290: in function <...er-rust\\scoper-rust\\telescope/l\nua/telescope/mappings.lua:289>\nstack traceback:\n        [C]: in function 'nvim_win_close'\n        ...per-rust\\scoper-rust\\telescope/lua/telescope/pickers.lua:137: in function 'unmount'\n        ...per-rust\\scoper-rust\\telescope/lua/telescope/pickers.lua:872: in function 'close_windows'\n        ...per-rust\\scoper-rust\\telescope/lua/telescope/pickers.lua:1634: in function 'on_close_prompt'\n        ...ust\\scoper-rust\\telescope/lua/telescope/actions/init.lua:382: in function 'run_replace_or_original'\n        ...-rust\\scoper-rust\\telescope/lua/telescope/actions/mt.lua:65: in function 'key_func'\n        ...er-rust\\scoper-rust\\telescope/lua/telescope/mappings.lua:290: in function <...er-rust\\scoper-rust\\telescope/l\nua/telescope/mappings.lua:289>\nPress ENTER or type command to continue"
+    }
+  ]
+}

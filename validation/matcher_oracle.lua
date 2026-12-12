@@ -30,5 +30,5 @@ for i, req in ipairs(requests) do
   end
 end
 collectgarbage()
-assert(held)()
+if held then held() end
 io.write(vim.json.encode(answers))

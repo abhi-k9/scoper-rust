@@ -110,5 +110,6 @@ pub(super) fn backup(path: &Path, bytes: &[u8]) -> Result<PathBuf> {
         return Err(conflict("backup verification failed"));
     }
     let (_, backup) = copy.keep().map_err(|e| storage::io(e.error))?;
+    crate::publication::sync_parent(&backup).map_err(storage::io)?;
     Ok(backup)
 }

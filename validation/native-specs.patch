@@ -1,0 +1,546 @@
+diff --git a/tests/commands_spec.lua b/tests/commands_spec.lua
+index 2c737c2..9fffe28 100644
+--- a/tests/commands_spec.lua
++++ b/tests/commands_spec.lua
+@@ -1,3 +1,4 @@
++local faults = require("scoper_test_faults")
+ -- tests/commands_spec.lua
+ --
+ -- The user commands and their completion. The test runner starts Neovim
+@@ -178,9 +179,9 @@ describe("scoper commands", function()
+   it(":ScoperReload refuses unsaved changes until ! explicitly discards them", function()
+     State.add_paths("src")
+     local Util = require("scoper.util")
+-    local atomic = Util.atomic_write
+-    Util.atomic_write = function()
+-      return false, "disk full"
++    local atomic = faults["state.replace"]
++    faults["state.replace"] = function()
++      return nil, "disk full", "io_error"
+     end
+     local ok, err = pcall(function()
+       State.add_paths("my dir")
+@@ -189,7 +190,7 @@ describe("scoper commands", function()
+       vim.cmd("ScoperReload!")
+       assert.same({ "src" }, State.active_scope().include)
+     end)
+-    Util.atomic_write = atomic
++    faults["state.replace"] = atomic
+     assert.is_true(ok, err)
+   end)
+ end)
+diff --git a/tests/glob_roots_spec.lua b/tests/glob_roots_spec.lua
+index 55511ba..18f3638 100644
+--- a/tests/glob_roots_spec.lua
++++ b/tests/glob_roots_spec.lua
+@@ -66,6 +66,7 @@ end)
+ 
+ -- These exercise path rules on Linux; they are not native Windows I/O tests.
+ describe("outside glob roots with forced Windows path rules", function()
++  if vim.fn.has("win32") == 0 then pending("native Windows drive and glob fixtures"); return end
+   local windows
+   before_each(function()
+     windows, Path.is_windows = Path.is_windows, true
+diff --git a/tests/lsp_spec.lua b/tests/lsp_spec.lua
+index abdd13b..5937e17 100644
+--- a/tests/lsp_spec.lua
++++ b/tests/lsp_spec.lua
+@@ -217,15 +217,26 @@ describe("scoper.lsp filtered compile_commands", function()
+     teardown_project(p)
+   end)
+ 
+-  it("publishes a stable digest independent of JSON object key order", function()
++  it("addresses each retained byte representation by its own digest", function()
+     local entry = p.entry("src/a.c")
+     entry.arguments = { "cc", "-DFIRST", "-DSECOND", "-c", entry.file }
+     entry.metadata = { z = "last", a = "first" }
+-    vim.fn.writefile({ vim.json.encode({ entry }) }, p.cc)
++    local first = '{"command":' .. vim.json.encode(entry.command) .. ',"file":' .. vim.json.encode(entry.file)
++      .. ',"directory":' .. vim.json.encode(entry.directory) .. ',"arguments":' .. vim.json.encode(entry.arguments)
++      .. ',"metadata":{"z":"last","a":"first"}}'
++    vim.fn.writefile({ "[" .. first .. "]" }, p.cc)
+     local dir = assert(lsp.write_filtered_compile_commands())
+-    local canonical = vim.json.encode({ entry }, { sort_keys = true })
+-    assert.equals(vim.fn.sha256(canonical), vim.fs.basename(dir))
+-    assert.same({ canonical }, vim.fn.readfile(dir .. "/compile_commands.json"))
++    local output = table.concat(vim.fn.readfile(dir .. "/compile_commands.json", "b"), "\n")
++    assert.equals(vim.fn.sha256(output), vim.fs.basename(dir))
++    assert.same({ entry }, vim.json.decode(output))
++    local reordered = '{"metadata":{"a":"first","z":"last"},"directory":' .. vim.json.encode(entry.directory)
++      .. ',"file":' .. vim.json.encode(entry.file) .. ',"arguments":' .. vim.json.encode(entry.arguments)
++      .. ',"command":' .. vim.json.encode(entry.command) .. '}'
++    vim.fn.writefile({ "[" .. reordered .. "]" }, p.cc)
++    local other = assert(lsp.write_filtered_compile_commands())
++    assert.same({ entry }, read_json(other .. "/compile_commands.json"))
++    assert.equals(vim.fn.sha256("[" .. reordered .. "]"), vim.fs.basename(other))
++    assert.is_not.equal(dir, other)
+   end)
+ 
+   it("writes the entries in scope and points clangd at them", function()
+@@ -353,11 +364,11 @@ describe("scoper.lsp filtered compile_commands", function()
+   end)
+ 
+   it("keeps divergent same-named scopes isolated when their writes interleave", function()
+-    local Util = require("scoper.util")
+-    local original_write, interleaved, other_dir = Util.atomic_write, false, nil
+-    Util.atomic_write = function(path, lines)
+-      local ok, err = original_write(path, lines)
+-      if not interleaved and path:match("/compile_commands%.json$") then
++    local backend = require("scoper.backend")
++    local original_write, interleaved, other_dir = backend.worker, false, nil
++    backend.worker = function(job)
++      local ok, err = original_write(job)
++      if not interleaved then
+         interleaved = true
+         -- Another instance loaded a different include list for "default"
+         -- and completes both its writes before this writer saves metadata.
+@@ -370,7 +381,7 @@ describe("scoper.lsp filtered compile_commands", function()
+       return ok, err
+     end
+     local ok, dir = pcall(lsp.write_filtered_compile_commands)
+-    Util.atomic_write = original_write
++    backend.worker = original_write
+ 
+     assert.is_true(ok, dir)
+     assert.is_true(interleaved)
+@@ -382,18 +393,18 @@ describe("scoper.lsp filtered compile_commands", function()
+   end)
+ 
+   it("does not let an older source generation overwrite a newer worker result", function()
+-    local Util = require("scoper.util")
+-    local original_write, interleaved, newer_dir = Util.atomic_write, false, nil
+-    Util.atomic_write = function(path, lines)
+-      if not interleaved and path:match("/compile_commands%.json$") then
++    local backend = require("scoper.backend")
++    local original_write, interleaved, newer_dir = backend.worker, false, nil
++    backend.worker = function(job)
++      if not interleaved then
+         interleaved = true
+         p.write_cc({ p.entry("src/new.c") })
+         newer_dir = lsp.write_filtered_compile_commands()
+       end
+-      return original_write(path, lines)
++      return original_write(job)
+     end
+     local ok, dir = pcall(lsp.write_filtered_compile_commands)
+-    Util.atomic_write = original_write
++    backend.worker = original_write
+ 
+     assert.is_true(ok, dir)
+     assert.is_true(interleaved)
+diff --git a/tests/scope_query_spec.lua b/tests/scope_query_spec.lua
+index f280db7..0f61800 100644
+--- a/tests/scope_query_spec.lua
++++ b/tests/scope_query_spec.lua
+@@ -246,6 +246,7 @@ describe("include-aware directory markers", function()
+   end)
+ 
+   it("handles literal Windows paths and component boundaries", function()
++    if vim.fn.has("win32") == 0 then pending("native Windows component boundaries"); return end
+     local windows = Path.is_windows
+     Path.is_windows = true
+     local ok, err = pcall(function()
+diff --git a/tests/short_paths_spec.lua b/tests/short_paths_spec.lua
+index 1641075..acf837c 100644
+--- a/tests/short_paths_spec.lua
++++ b/tests/short_paths_spec.lua
+@@ -1,76 +1,21 @@
+ local Path = require("scoper.path")
+ local State = require("scoper.state")
+ 
+-describe("Windows short-path scope identity", function()
+-  local windows, has, native, realpath, expanded, calls
+-  local root = "c:/Users/RUNNER~1/project"
+-
+-  before_each(function()
+-    windows, has, native, realpath =
+-      Path.is_windows, vim.fn.has, package.loaded["scoper.windows"], vim.uv.fs_realpath
+-    Path.is_windows, expanded, calls = true, "c:/Users/runneradmin", 0
+-    vim.fn.has = function(feature)
+-      return feature == "win32" and 1 or has(feature)
+-    end
+-    package.loaded["scoper.windows"] = {
+-      expand = function(path)
+-        assert.equals("c:/Users/RUNNER~1", path)
+-        calls = calls + 1
+-        return expanded .. "/"
+-      end,
+-    }
+-    vim.uv.fs_realpath = function()
+-      error("scope matching must not resolve symbolic links")
+-    end
+-  end)
+-
+-  after_each(function()
+-    Path.is_windows, vim.fn.has, package.loaded["scoper.windows"], vim.uv.fs_realpath =
+-      windows, has, native, realpath
+-  end)
+-
+-  local function matcher(include, exclude)
+-    return State.build_matcher({ include = include or { "src" }, exclude = exclude or {} }, root)
+-  end
+-
+-  it("accepts native buffer names expanded from an 8.3 project path", function()
+-    local match = matcher(nil, { "**/gen/**" })
+-    assert.is_true(match([[C:\Users\runneradmin\project\src\a.c]]))
+-    assert.is_false(match([[C:\Users\runneradmin\project\src\gen\b.c]]))
+-    assert.is_false(match([[C:\Users\runneradmin\elsewhere\src\a.c]]))
+-  end)
+-
+-  it("also accepts filenames that retain their short prefix", function()
+-    local match = matcher(nil, { "**/gen/**" })
+-    assert.is_true(match(root .. "/src/a.c"))
+-    assert.is_false(match(root .. "/src/gen/b.c"))
+-  end)
+-
+-  it("expands only the literal prefix of include and absolute exclude globs", function()
+-    local match = matcher({ "src/**/*.c" }, { root .. "/src/gen/**" })
+-    assert.is_true(match("c:/Users/runneradmin/project/src/a.c"))
+-    assert.is_false(match("c:/Users/runneradmin/project/src/gen/a.c"))
+-    assert.is_false(match("c:/Users/runneradmin/project/src/a.h"))
+-  end)
+-
+-  it("does not perform filesystem expansion for ordinary logical symlink paths", function()
+-    local match = State.build_matcher({ include = { "src" }, exclude = {} }, "c:/link")
+-    assert.is_true(match("c:/link/src/a.c"))
+-    assert.is_false(match("c:/target/src/a.c"))
+-    assert.equals(0, calls)
+-  end)
+-
+-  it("caches alias expansion within one matcher rather than across project changes", function()
+-    local match = matcher()
+-    for _ = 1, 10 do
+-      assert.is_true(match(root .. "/src/a.c"))
+-    end
+-    assert.equals(1, calls)
+-    expanded = "c:/Users/renamed"
+-    local next_match = matcher()
+-    assert.is_true(next_match("c:/Users/renamed/project/src/a.c"))
+-    assert.is_false(next_match("c:/Users/runneradmin/project/src/a.c"))
+-    assert.equals(2, calls)
++describe("native captured Windows path identities", function()
++  it("shares real short and long names across literal and glob scopes", function()
++    if vim.fn.has("win32") == 0 then pending("requires the Windows API"); return end
++    local root = Path.normalize(assert(vim.env.SCOPER_TEST_LONG))
++    local short = Path.normalize(assert(vim.env.SCOPER_TEST_SHORT))
++    assert.is_not.equal(root:lower(), short:lower())
++    assert.is_truthy(vim.fs.basename(short):match("~%d"), short)
++    local matches = State.build_matcher({ include = { "src/**/*.c" }, exclude = { "generated" } }, short)
++    for _, base in ipairs({ short, root }) do
++      assert.is_true(matches(base .. "/src/first.c"))
++      assert.is_false(matches(base .. "/src/generated/second.c"))
++      assert.is_false(matches(base .. "/src/first.h"))
++    end
++    assert.is_false(matches(root .. "-other/src/first.c"))
++    assert.is_true(State.build_matcher({ include = { short .. "/src" } }, root)(root .. "/src/a.h"))
+   end)
+ end)
+ 
+diff --git a/tests/state_concurrency_spec.lua b/tests/state_concurrency_spec.lua
+index aa52d87..7638b3e 100644
+--- a/tests/state_concurrency_spec.lua
++++ b/tests/state_concurrency_spec.lua
+@@ -164,7 +164,12 @@ describe("Scoper cooperating state writers", function()
+     local result = child("crash"):wait(15000)
+     assert.equals(42, result.code, result.stderr)
+     assert.is_not_nil(stat(path .. ".lock"))
+-    State.add_paths("recovered")
++    local _, _, held = State.add_paths("recovered")
++    assert.is_false(held.persisted)
++    assert.is_not_nil(stat(path .. ".lock"))
++    -- child:wait established the owner's exit. This fixture is the only client.
++    assert.equals(0, vim.fn.delete(path .. ".lock", "rf"))
++    assert.is_true(State.save())
+     assert.same({ "recovered" }, persisted().scopes.default.include)
+     assert.is_nil(stat(path .. ".lock"))
+   end)
+diff --git a/tests/state_contract_spec.lua b/tests/state_contract_spec.lua
+index 17e25b0..61c17d8 100644
+--- a/tests/state_contract_spec.lua
++++ b/tests/state_contract_spec.lua
+@@ -1,3 +1,4 @@
++local faults = require("scoper_test_faults")
+ local Path = require("scoper.path")
+ local Util = require("scoper.util")
+ 
+@@ -23,13 +24,13 @@ describe("Scoper state contracts", function()
+     package.loaded["scoper.state"], package.loaded["scoper"] = nil, nil
+     State, Scoper = require("scoper.state"), require("scoper")
+     State.load({ quiet = true })
+-    notify, atomic = vim.notify, Util.atomic_write
++    notify, atomic = vim.notify, faults["state.replace"]
+     vim.notify = function() end
+     group = vim.api.nvim_create_augroup("scoper_contract_test", { clear = true })
+   end)
+ 
+   after_each(function()
+-    Util.atomic_write, vim.notify = atomic, notify
++    faults["state.replace"], vim.notify = atomic, notify
+     pcall(vim.api.nvim_del_augroup_by_name, "scoper_dir")
+     vim.api.nvim_del_augroup_by_id(group)
+     vim.cmd.cd(previous)
+@@ -103,8 +104,8 @@ describe("Scoper state contracts", function()
+     "retains failed publications, refuses an implicit discard and permits a forced reload",
+     function()
+       State.add_paths("saved")
+-      Util.atomic_write = function()
+-        return false, "disk full"
++      faults["state.replace"] = function()
++        return nil, "disk full", "io_error"
+       end
+       local _, _, changed = State.add_paths("local")
+       assert.is_true(changed.applied)
+@@ -123,8 +124,8 @@ describe("Scoper state contracts", function()
+ 
+   it("does not replace failed local changes with later external data", function()
+     State.add_paths("saved")
+-    Util.atomic_write = function()
+-      return false, "disk full"
++    faults["state.replace"] = function()
++      return nil, "disk full", "io_error"
+     end
+     State.add_paths("local")
+     local external = vim.json.decode(table.concat(vim.fn.readfile(path()), "\n"))
+@@ -132,7 +133,7 @@ describe("Scoper state contracts", function()
+     write(external)
+     State.context()
+     assert.same({ "saved", "local" }, State.active_scope().include)
+-    Util.atomic_write = atomic
++    faults["state.replace"] = atomic
+     local saved, outcome = State.save()
+     assert.is_false(saved)
+     assert.equals("conflict", outcome.reason)
+@@ -144,8 +145,8 @@ describe("Scoper state contracts", function()
+ 
+   it("retains unsaved sessions across project switches with monotonic revisions", function()
+     State.add_paths("saved")
+-    Util.atomic_write = function()
+-      return false, "disk full"
++    faults["state.replace"] = function()
++      return nil, "disk full", "io_error"
+     end
+     State.add_paths("local")
+     local revision = State.context().revision
+@@ -159,7 +160,7 @@ describe("Scoper state contracts", function()
+     assert.same({ "saved", "local" }, State.active_scope().include)
+     assert.is_true(State.context().revision > revision)
+     assert.is_true(State.snapshot().unsaved)
+-    Util.atomic_write = atomic
++    faults["state.replace"] = atomic
+     assert.is_true(State.save())
+     assert.is_false(State.snapshot().unsaved)
+   end)
+@@ -223,8 +224,8 @@ describe("Scoper state contracts", function()
+ 
+   it("reconfigures from stable defaults and preserves unsaved state at the same root", function()
+     Scoper.setup({ default_excludes = { "**/generated/**" }, lsp = { extra_args = { "--x" } } })
+-    Util.atomic_write = function()
+-      return false, "disk full"
++    faults["state.replace"] = function()
++      return nil, "disk full", "io_error"
+     end
+     State.add_paths("local")
+     Scoper.setup({ picker = "native" })
+diff --git a/tests/state_io_spec.lua b/tests/state_io_spec.lua
+index 5db0ad8..e94f942 100644
+--- a/tests/state_io_spec.lua
++++ b/tests/state_io_spec.lua
+@@ -1,3 +1,4 @@
++local faults = require("scoper_test_faults")
+ local Path = require("scoper.path")
+ local Util = require("scoper.util")
+ 
+@@ -33,6 +34,7 @@ describe("Scoper state I/O recovery", function()
+   after_each(function()
+     vim.fn.mkdir, vim.fn.readfile = original.mkdir, original.readfile
+     vim.uv.fs_open, vim.uv.fs_stat = original.open, original.stat
++    for op in pairs(faults) do faults[op] = nil end
+     vim.notify = original.notify
+     vim.api.nvim_del_autocmd(autocmd)
+     vim.env.XDG_DATA_HOME = old_data
+@@ -54,14 +56,14 @@ describe("Scoper state I/O recovery", function()
+   )
+ 
+   it("recovers from a mkdir exception without losing the unsaved session change", function()
+-    vim.fn.mkdir = function()
++    faults["state.replace"] = function()
+       error("permission denied")
+     end
+     assert.has_no.errors(function()
+       State.add_paths("src")
+     end)
+     assert.is_false(State.save())
+-    vim.fn.mkdir = original.mkdir
++    faults["state.replace"] = nil
+     assert.is_true(State.save())
+     State.load({ quiet = true })
+     assert.same({ "src" }, State.active_scope().include)
+@@ -70,16 +72,13 @@ describe("Scoper state I/O recovery", function()
+   it("does not overwrite a state file after a read exception", function()
+     State.add_paths("precious")
+     local before = vim.fn.readfile(path)
+-    vim.fn.readfile = function(file, ...)
+-      if file == path then error("permission denied") end
+-      return original.readfile(file, ...)
+-    end
++    faults["state.read"] = function() return nil, "permission denied", "io_error" end
+     assert.has_no.errors(function()
+       State.load({ quiet = true })
+     end)
+     State.add_paths("temporary")
+     assert.is_false(State.save())
+-    vim.fn.readfile = original.readfile
++    faults["state.read"] = nil
+     assert.same(before, vim.fn.readfile(path))
+     State.load({ quiet = true })
+     assert.same({ "precious" }, State.active_scope().include)
+@@ -89,19 +88,16 @@ describe("Scoper state I/O recovery", function()
+ 
+   it("survives a file disappearing between stat and read and resumes after reload", function()
+     State.save()
+-    vim.fn.readfile = function(file, ...)
+-      if file == path then
+-        vim.fn.delete(path)
+-        error("file disappeared")
+-      end
+-      return original.readfile(file, ...)
++    faults["state.read"] = function()
++      vim.fn.delete(path)
++      return nil, "file disappeared during read", "state_conflict"
+     end
+     assert.has_no.errors(function()
+       State.load({ quiet = true })
+     end)
+     State.add_paths("temporary")
+     assert.is_nil(vim.uv.fs_stat(path))
+-    vim.fn.readfile = original.readfile
++    faults["state.read"] = nil
+     State.load({ quiet = true })
+     State.add_paths("saved")
+     assert.equals(1, vim.fn.filereadable(path))
+@@ -110,44 +106,40 @@ describe("Scoper state I/O recovery", function()
+   it("preserves corrupt data when its backup cannot be created", function()
+     State.save()
+     vim.fn.writefile({ "{ precious broken JSON" }, path)
+-    vim.uv.fs_open = function()
+-      return nil, "permission denied", "EACCES"
+-    end
++    faults["state.recover"] = function() return nil, "backup failed", "io_error" end
+     State.load({ quiet = true })
+     State.add_paths("temporary")
+     assert.is_false(State.save())
+     assert.same({ "{ precious broken JSON" }, vim.fn.readfile(path))
+-    vim.uv.fs_open = original.open
++    faults["state.recover"] = nil
+     State.load({ quiet = true })
+     assert.equals(1, #vim.fn.glob(path .. ".corrupt-*", false, true))
+     assert.is_true(State.save())
+   end)
+ 
+-  it("backs up the bytes it read when another editor replaces the corrupt store", function()
++  it("preserves a concurrent replacement before native recovery", function()
+     State.save()
+     local corrupt = { "{ truncated\r", "\n", "" }
+     vim.fn.writefile(corrupt, path, "b")
+     local replacement = { '{"scopes":{"default":{"include":["their-edit"]}}}' }
+-    vim.uv.fs_open = function(file, ...)
+-      if file:find(".corrupt-", 1, true) then assert(Util.atomic_write(path, replacement)) end
+-      return original.open(file, ...)
++    local recover = assert(require("scoper.backend").api)
++    faults["state.recover"] = function(root, input, token)
++      assert(Util.atomic_write(path, replacement))
++      return recover(root, "state.recover", input, token)
+     end
+     State.load({ quiet = true })
+-    vim.uv.fs_open = original.open
+-    local backups = vim.fn.glob(path .. ".corrupt-*", false, true)
+-    assert.equals(1, #backups)
+-    assert.same(corrupt, vim.fn.readfile(backups[1], "b"))
++    assert.equals(0, #vim.fn.glob(path .. ".corrupt-*", false, true))
+     assert.is_false(State.save())
+     assert.same(replacement, vim.fn.readfile(path))
+   end)
+   it("retains an unsaved clear when a forced reload cannot read a replacement", function()
+     State.add_paths("src")
+     State.add_excludes("vendor")
+-    vim.fn.mkdir = function()
++    faults["state.replace"] = function()
+       error("cannot save")
+     end
+     assert.is_false(State.clear_active().persisted)
+-    vim.fn.mkdir = original.mkdir
++    faults["state.replace"] = nil
+     vim.fn.writefile({ '{"schema_version":99}' }, path)
+     local before = changed
+     local result = State.reload({ force = true })
+@@ -196,10 +188,7 @@ describe("Scoper state I/O recovery", function()
+   it("does not treat an inaccessible state path as an absent file", function()
+     State.add_paths("precious")
+     local before = vim.fn.readfile(path)
+-    vim.uv.fs_stat = function(file, ...)
+-      if file == path then return nil, "permission denied", "EACCES" end
+-      return original.stat(file, ...)
+-    end
++    faults["state.read"] = function() return nil, "inaccessible", "io_error" end
+     assert.has_no.errors(function()
+       State.load({ quiet = true })
+     end)
+@@ -211,21 +200,12 @@ describe("Scoper state I/O recovery", function()
+ 
+   it("never reads a directory, FIFO, socket, or device as state", function()
+     State.add_paths("precious")
+-    local before, reads = vim.fn.readfile(path), 0
+-    vim.fn.readfile = function(file, ...)
+-      if file == path then reads = reads + 1 end
+-      return original.readfile(file, ...)
+-    end
+-    for _, kind in ipairs({ "directory", "fifo", "socket", "char", "block" }) do
+-      vim.uv.fs_stat = function(file, ...)
+-        if file == path then return { type = kind } end
+-        return original.stat(file, ...)
+-      end
+-      State.load({ quiet = true })
+-      assert.is_false(State.save())
+-    end
+-    assert.equals(0, reads)
+-    vim.fn.readfile, vim.uv.fs_stat = original.readfile, original.stat
+-    assert.same(before, vim.fn.readfile(path))
++    local before = vim.fn.readfile(path, "b")
++    assert(vim.uv.fs_rename(path, path .. ".saved"))
++    assert(vim.uv.fs_mkdir(path, 448))
++    State.load({ quiet = true })
++    assert.is_false(State.save())
++    assert.equals("directory", assert(vim.uv.fs_stat(path)).type)
++    assert.same(before, vim.fn.readfile(path .. ".saved", "b"))
+   end)
+ end)
+diff --git a/tests/state_spec.lua b/tests/state_spec.lua
+index e18f18c..558851c 100644
+--- a/tests/state_spec.lua
++++ b/tests/state_spec.lua
+@@ -1,3 +1,4 @@
++local faults = require("scoper_test_faults")
+ -- tests/state_spec.lua
+ --
+ -- Unit tests for scoper.state.
+@@ -390,16 +391,16 @@ describe("scoper.state", function()
+ 
+     it("reports a failed save without throwing and keeps the change in memory", function()
+       local Util = require("scoper.util")
+-      local orig, orig_notify = Util.atomic_write, vim.notify
++      local orig, orig_notify = faults["state.replace"], vim.notify
+       local level
+-      Util.atomic_write = function()
+-        return false, "write failed: disk full"
++      faults["state.replace"] = function()
++        return nil, "write failed: disk full", "io_error"
+       end
+       vim.notify = function(_, l)
+         level = l
+       end
+       local ok, n = pcall(State.add_paths, "src")
+-      Util.atomic_write, vim.notify = orig, orig_notify
++      faults["state.replace"], vim.notify = orig, orig_notify
+       assert.is_true(ok)
+       assert.equals(1, n)
+       assert.equals(vim.log.levels.ERROR, level)

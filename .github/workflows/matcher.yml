@@ -7,6 +7,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        neovim: [v0.12.6, v0.13.0]
         include:
           - os: ubuntu-latest
             cli: scoper
@@ -18,7 +20,7 @@ jobs:
             cli: scoper.exe
             library: scoper_nvim.dll
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -32,20 +34,25 @@ jobs:
       - if: runner.os == 'Linux'
         id: staging
         run: echo "directory=$HOME" >> "$GITHUB_OUTPUT"
-      - uses: rhysd/action-setup-vim@febef33995d6649302e9d88dda81e071b68f16a7
+      - name: Install pinned Neovim and ripgrep with PowerShell
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./validation/windows_editor_tools.ps1 -Version ${{ matrix.neovim }}
+      - if: runner.os != 'Windows'
+        uses: rhysd/action-setup-vim@febef33995d6649302e9d88dda81e071b68f16a7
         env:
           TMPDIR: ${{ steps.staging.outputs.directory || runner.temp }}
         with:
           neovim: true
-          version: v0.12.6
+          version: ${{ matrix.neovim }}
       - run: rustup toolchain install 1.100.1 --profile minimal
       - run: cargo +1.100.1 test --workspace --locked
       - run: cargo +1.100.1 build --workspace --locked --release
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: abhi-k9/nvim-config
-          ref: ee2ff8503890bb6431edef6aff05fb7e2a2006ed
-          path: stage5-host
+          ref: ee283d9090c510f309c640e8ca31c083aad461d7
+          path: editor-source
           persist-credentials: false
       - name: Package matched offline CLI and Neovim library
         env:
@@ -54,12 +61,14 @@ jobs:
           cargo +1.100.1 fetch --locked
           python packaging/archive.py target/release/${{ matrix.cli }} dist --library target/release/${{ matrix.library }}
       - name: Exercise extracted CLI and paired Neovim installation
-        run: python validation/archive.py dist stage5-host
+        run: python validation/archive.py dist editor-source
       - name: Check native shell quoting
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./validation/windows_cli.ps1 target/release/scoper.exe
       - name: Upload offline CLI archive and checksum
+        # The archive is independent of Neovim. Keep one release input per OS.
+        if: matrix.neovim == 'v0.12.6'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: scoper-cli-${{ runner.os }}-${{ runner.arch }}
@@ -77,7 +86,7 @@ jobs:
       - run: python validation/recovery.py target/release/${{ matrix.cli }}
       - run: python validation/state.py target/release/${{ matrix.cli }} reference
       - run: >
-          python validation/portable.py target/release/${{ matrix.cli }} reference
+          python validation/portable.py target/release/${{ matrix.cli }} editor-source --query-reference reference
           --library target/release/${{ matrix.library }}
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -88,6 +97,40 @@ jobs:
       - name: Use physical temporary directory for the reference fixtures
         if: runner.os == 'macOS'
         run: python -c "import os,pathlib; print('TMPDIR=' + str(pathlib.Path(os.environ['TMPDIR']).resolve()))" >> "$GITHUB_ENV"
+      - name: Install the independent editor runtime from pinned offline sources
+        run: python packaging/editor/install.py installed/scoper.nvim --source editor-source
+      - name: Verify editor support and command registration
+        run: nvim --headless --noplugin -i NONE -u NONE -l validation/editor_version.lua installed/scoper.nvim ${{ matrix.neovim }}
+      - name: Standalone editor suites with both backends
+        run: >-
+          python validation/editor_specs.py installed/scoper.nvim editor-source plenary
+          target/release/${{ matrix.cli }} target/release/${{ matrix.library }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: nvim-telescope/telescope.nvim
+          ref: 1e1bab730218eaf97fce743be3f56e51075928ac
+          path: telescope
+          persist-credentials: false
+      - if: runner.os == 'macOS'
+        run: command -v rg || brew install ripgrep
+      - if: runner.os == 'Linux'
+        run: command -v rg || (sudo apt-get update && sudo apt-get install -y ripgrep)
+      - name: Check a competing publisher holding the destination open
+        run: nvim --headless --noplugin -u NONE -i NONE -l validation/cdb_publish.lua installed/scoper.nvim
+      - name: Concurrent cold publication with installed Lua
+        run: >-
+          python validation/baseline.py installed --installed legacy target/release/${{ matrix.cli }} target/release/${{ matrix.library }} --units 128 --runs 2 --pairs 8 --strict
+      - name: Concurrent cold publication with installed Rust
+        run: >-
+          python validation/baseline.py installed --installed rust target/release/${{ matrix.cli }} target/release/${{ matrix.library }} --units 128 --runs 2 --pairs 8 --strict
+      - name: Paired editor latency and output validation
+        run: >-
+          python validation/paired.py installed target/release/${{ matrix.cli }}
+          target/release/${{ matrix.library }} --units 4096 --picker-deps plenary telescope > editor-latency.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: editor-latency-${{ runner.os }}-${{ runner.arch }}-${{ matrix.neovim }}
+          path: editor-latency.json
       - name: Pinned Neovim specs with Rust callbacks
         shell: bash
         run: |
@@ -96,6 +139,35 @@ jobs:
               "$GITHUB_WORKSPACE/reference/scoper.nvim" "$GITHUB_WORKSPACE/plenary" \
               "$GITHUB_WORKSPACE/adapters/neovim" "$GITHUB_WORKSPACE/target/release/${{ matrix.library }}" "$spec"
           done
+
+      - name: Install terminal probe dependencies
+        run: python -m pip install --target "${{ runner.temp }}/scoper-pty-deps" pyte==0.8.2 "pywinpty==3.1.2; sys_platform == 'win32'"
+      - name: Paired terminal redraws and cancellation
+        id: terminal
+        env:
+          PYTHONPATH: ${{ runner.temp }}/scoper-pty-deps
+          PYTHONUTF8: '1'
+        run: >-
+          python validation/picker_tui.py installed/scoper.nvim plenary telescope
+          target/release/${{ matrix.cli }} target/release/${{ matrix.library }} > terminal-latency.json
+      - name: Diagnose terminal failures with Telescope alone
+        if: failure() && steps.terminal.outcome == 'failure'
+        env:
+          PYTHONPATH: ${{ runner.temp }}/scoper-pty-deps
+          PYTHONUTF8: '1'
+        run: >-
+          python validation/picker_tui.py installed/scoper.nvim plenary telescope
+          target/release/${{ matrix.cli }} target/release/${{ matrix.library }}
+          --telescope-only > telescope-control.json
+      - name: Preserve terminal samples and failed screens
+        if: success() || failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: terminal-latency-${{ runner.os }}-${{ runner.arch }}-${{ matrix.neovim }}
+          path: |
+            terminal-latency.json
+            telescope-control.json
+          if-no-files-found: ignore
 
   release:
     if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')

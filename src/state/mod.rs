@@ -10,7 +10,7 @@ use std::{
     env,
     path::{Path, PathBuf},
 };
-use storage::{Lock, read, write};
+use storage::{Lock, read, replace_under_lock};
 type Error = (&'static str, String);
 type Result<T> = std::result::Result<T, Error>;
 const STATE_LIMIT: u64 = 16 << 20;
@@ -113,6 +113,22 @@ pub fn execute_with_legacy_dir(
     expected: Option<&str>,
     legacy_dir: Option<PathBuf>,
 ) -> Result<Value> {
+    let mut locks = Vec::with_capacity(2);
+    let result = transaction(root, op, input, expected, legacy_dir, &mut locks)?;
+    for lock in locks.into_iter().rev() {
+        lock.release()?;
+    }
+    Ok(result)
+}
+
+fn transaction(
+    root: &str,
+    op: &str,
+    input: Value,
+    expected: Option<&str>,
+    legacy_dir: Option<PathBuf>,
+    locks: &mut Vec<Lock>,
+) -> Result<Value> {
     if legacy_dir
         .as_ref()
         .is_some_and(|p| !p.is_absolute() || p.to_str().is_none())
@@ -165,16 +181,12 @@ pub fn execute_with_legacy_dir(
             | "database.prepare"
     );
     // All portable clients lock the destination first, then the legacy writer's lock.
-    let _portable_lock = if mutating {
-        Some(Lock::acquire(&target)?)
-    } else {
-        None
-    };
-    let _legacy_lock = if mutating {
-        legacy.as_deref().map(Lock::acquire).transpose()?
-    } else {
-        None
-    };
+    if mutating {
+        locks.push(Lock::acquire(&target)?);
+        if let Some(source) = &legacy {
+            locks.push(Lock::acquire(source)?);
+        }
+    }
     let marker_bytes = read(&marker_path, 1 << 20)?;
     let marker: Option<Marker> = marker_bytes
         .as_deref()
@@ -275,7 +287,7 @@ pub fn execute_with_legacy_dir(
         if read(file, STATE_LIMIT)?.as_deref() != Some(original) {
             return Err(conflict("store changed since backup"));
         }
-        write(file, &encoded)?;
+        replace_under_lock(file, &encoded)?;
         return Ok(
             json!({"path":file,"exists":true,"state":state,"version":version(Some(&encoded)),"backup":backup}),
         );
@@ -322,11 +334,13 @@ pub fn execute_with_legacy_dir(
                 return Err(conflict("divergent migration destination"));
             }
             if !identical {
-                write(&target, src)?;
+                replace_under_lock(&target, src)?;
             }
             if read(&target, STATE_LIMIT)?.as_deref() != Some(src) {
                 return Err(conflict("migration verification failed"));
             }
+            // This includes a matching copy left by an interrupted migration.
+            crate::publication::sync_parent(&target).map_err(storage::io)?;
         }
         let marker = Marker {
             active: op == "state.migrate",
@@ -334,7 +348,7 @@ pub fn execute_with_legacy_dir(
             digest,
             generation: hash(format!("{:?}-{token}", std::time::SystemTime::now()).as_bytes()),
         };
-        write(&marker_path, &serde_json::to_vec(&marker).unwrap())?;
+        replace_under_lock(&marker_path, &serde_json::to_vec(&marker).unwrap())?;
         return Ok(json!({"active":marker.active}));
     }
     let mut outcomes = None;
@@ -502,7 +516,7 @@ pub fn execute_with_legacy_dir(
     }
     state["schema_version"] = json!(1);
     let encoded = encode(&state)?;
-    write(file, &encoded)?;
+    replace_under_lock(file, &encoded)?;
     let mut result = json!({"state":state,"version":version(Some(&encoded)),"persisted":true});
     if let Some(items) = outcomes {
         result["items"] = json!(items);

@@ -1,4 +1,4 @@
-"""Characterize the existing Scoper. Run with Python 3.9+, Neovim 0.12+ and rg."""
+"""Characterize Scoper with Python 3.9+, Neovim 0.12.x or 0.13.x, and rg."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
@@ -10,6 +10,7 @@ import platform
 import shutil
 import statistics
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 import time
 
@@ -53,12 +54,18 @@ def digest(path):
 
 def run(args):
     checkout = args.checkout.resolve()
-    sha = subprocess.check_output(["git", "-C", checkout, "rev-parse", "HEAD"], text=True).strip()
-    if sha != REFERENCE:
-        raise ValueError(f"expected {REFERENCE}, found {sha}")
-    dirty = subprocess.check_output(["git", "-C", checkout, "status", "--porcelain", "--", "scoper.nvim"])
-    if dirty:
-        raise ValueError("reference plugin has working-tree changes")
+    backend = []
+    if args.installed:
+        mode, cli, library = args.installed
+        backend = [mode, str(Path(cli).resolve()), str(Path(library).resolve())]
+        sha = f"installed-{mode}"
+    else:
+        sha = subprocess.check_output(["git", "-C", checkout, "rev-parse", "HEAD"], text=True).strip()
+        if sha != REFERENCE:
+            raise ValueError(f"expected {REFERENCE}, found {sha}")
+        dirty = subprocess.check_output(["git", "-C", checkout, "status", "--porcelain", "--", "scoper.nvim"])
+        if dirty:
+            raise ValueError("reference plugin has working-tree changes")
     nvim = shutil.which(args.nvim)
     rg = shutil.which("rg")
     if not nvim or not rg:
@@ -76,13 +83,15 @@ def run(args):
             for kind in ("cache", "config", "data", "state"):
                 env[f"XDG_{kind.upper()}_HOME"] = str(temp / (cache if kind == "cache" else instance) / kind)
             env["NVIM_APPNAME"] = "nvim"
+            env["SCOPER_STATE_DIR"] = str(temp / instance / "portable")
+            env.pop("SCOPER_LEGACY_DIR", None)
             env.pop("NVIM", None)
             env.pop("RIPGREP_CONFIG_PATH", None)
             return env
 
         def probe(instance, cache, sharing="solo"):
             done = subprocess.run(
-                base + ["-l", str(PROBE), str(checkout / "scoper.nvim"), str(project), str(args.units), sharing],
+                base + ["-l", str(PROBE), str(checkout / "scoper.nvim"), str(project), str(args.units), sharing, *backend],
                 cwd=temp, env=env_for(instance, cache), capture_output=True, text=True, timeout=120,
             )
             if done.returncode:
@@ -127,25 +136,45 @@ def run(args):
         # Two real processes share only the cold object cache; state races are
         # separately exercised by the upstream state_concurrency_spec.
         directory_races = 0
+        publication_races = 0
         successful_writers = 0
         with ThreadPoolExecutor(max_workers=2) as pool:
             for pair in range(args.pairs):
                 cache = f"shared-cache{pair}"
+                completed = 0
                 futures = [pool.submit(probe, f"writer{pair}-{i}", cache, "shared") for i in range(2)]
                 for future in futures:
                     try:
                         future.result()
                         successful_writers += 1
+                        completed += 1
                     except RuntimeError as error:
-                        # The pinned implementation can reject an otherwise valid cold
-                        # request when mkdir("p") races. Count only this known failure.
-                        message = str(error)
-                        if "E739: Cannot create directory" not in message or "file already exists" not in message:
+                        # Characterize f08e94a's two known publication races. Every
+                        # installed writer must succeed on its first attempt.
+                        if args.installed or args.strict:
                             raise
-                        directory_races += 1
+                        message = str(error)
+                        if "E739: Cannot create directory" in message and "file already exists" in message:
+                            directory_races += 1
+                        elif ("filtered database changed during publication" in message or
+                              "background preparation failed: worker output unavailable or changed" in message):
+                            publication_races += 1
+                        else:
+                            raise
+                        print(f"Historical reference rejected cold writer in pair {pair + 1}: {message}", file=sys.stderr)
+                if not completed:
+                    raise RuntimeError("both cold writers failed")
                 objects = list((temp / cache).rglob("compile_commands.json"))
                 if not objects or any(json.loads(p.read_bytes()) != expected for p in objects):
                     raise ValueError("missing or incomplete concurrently published object")
+                if completed != 2:
+                    # Verify that a fresh editor can reopen both winning objects.
+                    before = {p.resolve(): digest(p) for p in objects}
+                    reopened = probe(f"reopen{pair}", cache, "shared")
+                    for key in ("output", "warm_output", "worker_output"):
+                        path = Path(reopened[key]).resolve()
+                        if before.get(path) != digest(path):
+                            raise ValueError("reopened database differs from the winning publication")
         if [digest(p) for p in databases] != original:
             raise ValueError("a source database changed")
 
@@ -162,14 +191,17 @@ def run(args):
                     retained_entries=len(expected), selected_bytes=databases[0].stat().st_size,
                     runs=args.runs, distinct_cold_output_digests=len(set(digests)),
                     concurrent_pairs=args.pairs, successful_writers=successful_writers,
-                    cold_mkdir_failures=directory_races, concurrent_cache_readback="passed",
+                    cold_mkdir_failures=directory_races, cold_publication_failures=publication_races,
+                    concurrent_cache_readback="passed",
                     source_sha256_unchanged=True,
                     summary=summary, samples=rows)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("checkout", type=Path, help="clean reference nvim-config checkout")
+    parser.add_argument("checkout", type=Path, help="clean reference checkout or parent of installed scoper.nvim")
+    parser.add_argument("--installed", nargs=3, metavar=("MODE", "CLI", "LIBRARY"),
+                        help="require every concurrent writer to succeed with the installed backend")
     parser.add_argument("--nvim", default="nvim")
     parser.add_argument("--units", type=int, default=4096)
     parser.add_argument("--runs", type=int, default=15)

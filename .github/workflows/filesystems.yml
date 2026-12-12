@@ -1,0 +1,68 @@
+name: CLI filesystem validation
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['src/**', 'Cargo.*', 'validation/filesystem.py', 'validation/share.sh', 'validation/power_loss.sh', 'validation/wsl.sh', '.github/workflows/filesystems.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.100.1 --profile minimal
+      - run: cargo +1.100.1 build --locked --release -p scoper
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: filesystem-linux-cli
+          path: target/release/scoper
+  linux:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        fixture: [smb, nfs, power-loss]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: filesystem-linux-cli
+          path: fixture-bin
+      - run: chmod +x fixture-bin/scoper
+      - if: matrix.fixture != 'power-loss'
+        run: |
+          sudo apt-get update
+          bash validation/share.sh ${{ matrix.fixture }} fixture-bin/scoper
+      - if: matrix.fixture == 'power-loss'
+        run: bash validation/power_loss.sh fixture-bin/scoper
+  wsl:
+    needs: build
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: filesystem-linux-cli
+          path: fixture-bin
+      - uses: Vampire/setup-wsl@4c48163d9f981914dd8caa0fc335fe19cca5bff4
+        with:
+          distribution: Ubuntu-24.04
+          wsl-version: 2
+      - shell: pwsh
+        run: |
+          wsl --list --verbose
+          Get-Volume -DriveLetter (Get-Location).Drive.Name | Format-List DriveLetter,FileSystem
+      - shell: wsl-bash {0}
+        run: bash validation/wsl.sh write
+      - run: wsl --shutdown
+      - shell: wsl-bash {0}
+        run: bash validation/wsl.sh verify

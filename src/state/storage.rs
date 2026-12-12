@@ -1,4 +1,5 @@
 use super::*;
+use crate::publication::{create_private_dir, sync_parent};
 use std::fs::{self, OpenOptions};
 use std::io::{ErrorKind, Read, Write};
 
@@ -6,6 +7,15 @@ pub(super) fn io(e: std::io::Error) -> Error {
     ("io_error", e.to_string())
 }
 pub(super) fn read(path: &Path, limit: u64) -> Result<Option<Vec<u8>>> {
+    match read_once(path, limit) {
+        // Opening a CIFS file can revalidate attributes cached by the initial stat.
+        // A retry must pass the complete set of consistency checks independently.
+        Err(("state_conflict", _)) => read_once(path, limit),
+        result => result,
+    }
+}
+
+fn read_once(path: &Path, limit: u64) -> Result<Option<Vec<u8>>> {
     let meta = match fs::symlink_metadata(path) {
         Ok(m) => m,
         Err(e) if e.kind() == ErrorKind::NotFound => return Ok(None),
@@ -47,7 +57,9 @@ pub(super) fn read(path: &Path, limit: u64) -> Result<Option<Vec<u8>>> {
     }
     Ok(Some(bytes))
 }
-pub(super) fn write(path: &Path, bytes: &[u8]) -> Result<()> {
+// The transaction syncs the containing directory once after removing the
+// lock. Intermediate publications must be synced before publishing a marker.
+pub(super) fn replace_under_lock(path: &Path, bytes: &[u8]) -> Result<()> {
     let mut tmp = tempfile::NamedTempFile::new_in(path.parent().unwrap()).map_err(io)?;
     tmp.write_all(bytes).map_err(io)?;
     tmp.as_file().sync_all().map_err(io)?;
@@ -62,14 +74,7 @@ pub(super) struct Lock {
 impl Lock {
     pub(super) fn acquire(file: &Path) -> Result<Self> {
         let parent = file.parent().unwrap();
-        let mut dirs = fs::DirBuilder::new();
-        dirs.recursive(true);
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::DirBuilderExt;
-            dirs.mode(0o700);
-        }
-        dirs.create(parent).map_err(io)?;
+        create_private_dir(parent).map_err(io)?;
         let path = file.with_added_extension("lock");
         let staging = tempfile::Builder::new()
             .prefix(".scoper-lock-")
@@ -81,28 +86,83 @@ impl Lock {
         let sequence = u64::from_str_radix(&unique[..16], 16).unwrap();
         let owner = format!("owner-{}-{}-{sequence}", &host[..16], std::process::id());
         std::fs::File::create_new(staging.path().join(&owner)).map_err(io)?;
-        if let Err(e) = fs::rename(staging.path(), &path) {
-            return if path.exists()
-                || matches!(
-                    e.kind(),
-                    ErrorKind::AlreadyExists | ErrorKind::DirectoryNotEmpty
-                ) {
-                Err((
-                    "state_busy",
-                    format!("inspect lock or retry: {}", path.display()),
-                ))
-            } else {
-                Err(io(e))
-            };
+        let mut retries = 3;
+        loop {
+            match fs::rename(staging.path(), &path) {
+                Ok(()) => {
+                    // The directory now lives at the lock path. Disarm cleanup
+                    // so it cannot remove a new occupant of the staging name.
+                    let _ = staging.keep();
+                    return Ok(Self { path, owner });
+                }
+                Err(e)
+                    if matches!(
+                        e.kind(),
+                        ErrorKind::AlreadyExists | ErrorKind::DirectoryNotEmpty
+                    ) || path.exists() =>
+                {
+                    return Err((
+                        "state_busy",
+                        format!("inspect lock or retry: {}", path.display()),
+                    ));
+                }
+                // NTFS can deny replacement of a directory that a competing
+                // writer removes before our existence check. Retry the atomic
+                // rename, preserving persistent ACL and sharing errors.
+                Err(e)
+                    if cfg!(windows) && retries > 0 && matches!(e.raw_os_error(), Some(5 | 32)) =>
+                {
+                    retries -= 1;
+                    std::thread::sleep(std::time::Duration::from_millis(2));
+                }
+                Err(e) => return Err(("io_error", format!("acquire {}: {e}", path.display()))),
+            }
         }
-        Ok(Self { path, owner })
     }
+
+    pub(super) fn release(mut self) -> Result<()> {
+        self.remove()
+            .map_err(|e| ("io_error", format!("release {}: {e}", self.path.display())))?;
+        sync_parent(&self.path).map_err(io)
+    }
+
+    fn remove(&mut self) -> std::io::Result<()> {
+        if !self.owner.is_empty() {
+            let marker = self.path.join(&self.owner);
+            retry_lock_removal(|| fs::remove_file(&marker))?;
+            self.owner.clear();
+            // A waiting writer can atomically replace the now-empty directory.
+            match retry_lock_removal(|| fs::remove_dir(&self.path)) {
+                Err(e)
+                    if matches!(e.kind(), ErrorKind::DirectoryNotEmpty | ErrorKind::NotFound) =>
+                {
+                    ()
+                }
+                result => result?,
+            }
+        }
+        Ok(())
+    }
+}
+
+fn retry_lock_removal(mut remove: impl FnMut() -> std::io::Result<()>) -> std::io::Result<()> {
+    // Other Windows writers may still have the directory open from a failed
+    // rename. Both unlink operations are safe to retry: the marker is unique
+    // and rmdir can never unlink a new owner's populated directory.
+    #[cfg(windows)]
+    for delay in [1, 2, 4, 8, 16] {
+        match remove() {
+            Err(e) if matches!(e.raw_os_error(), Some(5 | 32)) => {
+                std::thread::sleep(std::time::Duration::from_millis(delay));
+            }
+            result => return result,
+        }
+    }
+    remove()
 }
 impl Drop for Lock {
     fn drop(&mut self) {
-        if fs::remove_file(self.path.join(&self.owner)).is_ok() {
-            let _ = fs::remove_dir(&self.path);
-        }
+        let _ = self.remove();
     }
 }
 
@@ -123,7 +183,7 @@ mod tests {
         }
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("state.json");
-        write(&path, b"original").unwrap();
+        fs::write(&path, b"original").unwrap();
         let lock = path.with_added_extension("lock");
         let mut child = Command::new(std::env::current_exe().unwrap())
             .args([
@@ -162,8 +222,8 @@ mod tests {
 
         fs::rename(&lock, dir.path().join("confirmed-abandoned.lock")).unwrap();
         let recovered = Lock::acquire(&path).unwrap();
-        write(&path, b"resumed").unwrap();
-        drop(recovered);
+        replace_under_lock(&path, b"resumed").unwrap();
+        recovered.release().unwrap();
         assert!(!lock.exists());
         assert_eq!(fs::read(&path).unwrap(), b"resumed");
     }
