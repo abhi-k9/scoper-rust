@@ -72,10 +72,29 @@ def sample(root, profile, mode, paths):
     screen = pyte.Screen(120, 40)
     stream = pyte.Stream(screen)
     with terminal(argv, root, env) as (descriptor, read, send):
+        # Neovim hides the cursor while painting. A PTY read can end halfway
+        # through a filename or contain several redraws. Inspect each complete
+        # screen, never digits assembled from two different rows.
+        def redraws():
+            while True:
+                if not select.select([descriptor], [], [], 0.02)[0]:
+                    yield None
+                    continue
+                for part in re.split(r"(?<=\x1b\[\?25h)", read(65536)):
+                    if part:
+                        stream.feed(part)
+                        if not screen.cursor.hidden:
+                            yield "\n".join(screen.display)
+
+        updates = redraws()
+        visible = ""
+
         def frame():
-            if select.select([descriptor], [], [], 0.02)[0]:
-                stream.feed(read(65536))
-            return "\n".join(screen.display)
+            nonlocal visible
+            update = next(updates)
+            if update is not None:
+                visible = update
+            return visible
 
         observations = {}
 

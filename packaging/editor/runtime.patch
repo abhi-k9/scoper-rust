@@ -400,7 +400,7 @@ index 018819a..f65377e 100644
  
    local function show_path()
 diff --git a/lua/scoper/pipeline.lua b/lua/scoper/pipeline.lua
-index 6d14348..e74bac9 100644
+index 6d14348..e673263 100644
 --- a/lua/scoper/pipeline.lua
 +++ b/lua/scoper/pipeline.lua
 @@ -17,19 +17,16 @@ function M.mode()
@@ -452,7 +452,7 @@ index 6d14348..e74bac9 100644
    local scope = name:gsub("[^%w_%-%.]", "_")
    local stem = (scope:match("^[^%.]+") or ""):upper()
    if
-@@ -84,9 +86,9 @@ local function cache_dir(fingerprint)
+@@ -84,9 +86,12 @@ local function cache_dir(fingerprint)
    then
      scope = "scope-" .. vim.fn.sha256(name):sub(1, 32)
    end
@@ -460,12 +460,15 @@ index 6d14348..e74bac9 100644
 -    vim.fn.stdpath("cache") .. "/scoper/" .. hash .. "/" .. scope .. "/" .. fingerprint:sub(1, 32)
 -  )
 +  local path = Path.normalize(cache .. "/scoper/" .. hash .. "/" .. scope .. "/" .. fingerprint:sub(1, 32))
++  -- On Windows, stdpath can switch from an 8.3 prefix to its long spelling
++  -- once the cache exists. Expand the existing prefix before first publication.
++  path = Path.expand_short(path)
 +  last_cache_dir = { cache = cache, root = root, name = name, fingerprint = fingerprint, path = path }
 +  return path
  end
  
  local function read_json(path)
-@@ -160,7 +162,7 @@ function prepare(opts, selection)
+@@ -160,7 +165,7 @@ function prepare(opts, selection)
    end
    selection = selection or M.resolve()
    local cc = selection.path
@@ -474,7 +477,7 @@ index 6d14348..e74bac9 100644
    local scoped = mode == "filtered"
      and State.is_enabled()
      and scope
-@@ -199,8 +201,8 @@ function prepare(opts, selection)
+@@ -199,8 +204,8 @@ function prepare(opts, selection)
    -- too so the skip path can report the same message as a real run.
    -- -------------------------------------------------------------------
    local fingerprint = vim.fn.sha256(vim.json.encode({
@@ -485,7 +488,7 @@ index 6d14348..e74bac9 100644
      cc,
      mode,
      scope.include,
-@@ -271,7 +273,7 @@ function prepare(opts, selection)
+@@ -271,7 +276,7 @@ function prepare(opts, selection)
        kind = copy and "copy" or "filter",
        context = M.context_key(selection),
        root = State.root(),
