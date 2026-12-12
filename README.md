@@ -12,6 +12,8 @@ The installer assembles the plugin in a new directory from a pinned source revis
 
 Run `cargo test --workspace --locked` and `cargo build --release --workspace --locked`. The editor checks exercise both backends and the extracted archive on Linux, macOS and Windows.
 
+Pull requests and pushes to `review/rust-core` run two editor and terminal pairs per platform and Neovim version, once in each backend order. For performance measurements, run [the native workflow](https://github.com/abhi-k9/scoper-rust/actions/workflows/matcher.yml) manually. Manual runs and `v*` tags collect 25 pairs and upload the latency reports. Only a `v*` tag push can publish a release.
+
 | Guide | Contents |
 |---|---|
 | [Matcher](docs/stage3a.md) | Native matching and path semantics |

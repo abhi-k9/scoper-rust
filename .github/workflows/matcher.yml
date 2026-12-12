@@ -1,9 +1,20 @@
 name: Rust matcher and native Neovim module
-on: [push, pull_request, workflow_dispatch]
+on:
+  pull_request:
+  push:
+    branches: [review/rust-core]
+    tags: ['v*']
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
 jobs:
   conformance:
+    env:
+      # Two pairs exercise both backend orders. Reserve latency reports for full runs.
+      PAIRS: ${{ (github.event_name == 'workflow_dispatch' || github.ref_type == 'tag') && 25 || 2 }}
     strategy:
       fail-fast: false
       matrix:
@@ -31,22 +42,16 @@ jobs:
           ref: f08e94ad5bdea6c0bf70db1ff043f2c440eb9b32
           path: reference
           persist-credentials: false
-      - if: runner.os == 'Linux'
-        id: staging
-        run: echo "directory=$HOME" >> "$GITHUB_OUTPUT"
       - name: Install pinned Neovim and ripgrep with PowerShell
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./validation/windows_editor_tools.ps1 -Version ${{ matrix.neovim }}
       - if: runner.os != 'Windows'
-        uses: rhysd/action-setup-vim@febef33995d6649302e9d88dda81e071b68f16a7
-        env:
-          TMPDIR: ${{ steps.staging.outputs.directory || runner.temp }}
-        with:
-          neovim: true
-          version: ${{ matrix.neovim }}
+        run: bash validation/unix_editor_tools.sh ${{ matrix.neovim }}
       - run: rustup toolchain install 1.100.1 --profile minimal
-      - run: cargo +1.100.1 test --workspace --locked
+      # Rust tests, standalone CLI checks and release inputs are independent of Neovim.
+      - if: &once_per_os matrix.neovim == 'v0.12.6'
+        run: cargo +1.100.1 test --workspace --locked
       - run: cargo +1.100.1 build --workspace --locked --release
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -63,27 +68,27 @@ jobs:
       - name: Exercise extracted CLI and paired Neovim installation
         run: python validation/archive.py dist editor-source
       - name: Check native shell quoting
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && matrix.neovim == 'v0.12.6'
         shell: pwsh
         run: ./validation/windows_cli.ps1 target/release/scoper.exe
       - name: Upload offline CLI archive and checksum
-        # The archive is independent of Neovim. Keep one release input per OS.
-        if: matrix.neovim == 'v0.12.6'
+        if: *once_per_os
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: scoper-cli-${{ runner.os }}-${{ runner.arch }}
           path: dist/
           if-no-files-found: error
-      - run: python validation/database.py target/release/${{ matrix.cli }}
+      - if: *once_per_os
+        run: python validation/database.py target/release/${{ matrix.cli }}
       - name: Compare cold database workers and verify warm reuse
         run: python validation/database_bench.py reference target/release/${{ matrix.library }} 128 2
       - name: Exercise real clangd with the native worker
         if: runner.os == 'Linux'
-        run: |
-          command -v clangd || (sudo apt-get update && sudo apt-get install -y clangd)
-          nvim --headless --noplugin -i NONE -u NONE -l validation/clangd.lua "$PWD/reference/scoper.nvim" "$(command -v clangd)" "$PWD/adapters/neovim" "$PWD/target/release/${{ matrix.library }}"
-      - run: python validation/native_state.py target/release/${{ matrix.cli }} target/release/${{ matrix.library }}
-      - run: python validation/recovery.py target/release/${{ matrix.cli }}
+        run: nvim --headless --noplugin -i NONE -u NONE -l validation/clangd.lua "$PWD/reference/scoper.nvim" "$(command -v clangd)" "$PWD/adapters/neovim" "$PWD/target/release/${{ matrix.library }}"
+      - if: *once_per_os
+        run: python validation/native_state.py target/release/${{ matrix.cli }} target/release/${{ matrix.library }}
+      - if: *once_per_os
+        run: python validation/recovery.py target/release/${{ matrix.cli }}
       - run: python validation/state.py target/release/${{ matrix.cli }} reference
       - run: >
           python validation/portable.py target/release/${{ matrix.cli }} editor-source --query-reference reference
@@ -94,9 +99,6 @@ jobs:
           ref: 74b06c6c75e4eeb3108ec01852001636d85a932b
           path: plenary
           persist-credentials: false
-      - name: Use physical temporary directory for the reference fixtures
-        if: runner.os == 'macOS'
-        run: python -c "import os,pathlib; print('TMPDIR=' + str(pathlib.Path(os.environ['TMPDIR']).resolve()))" >> "$GITHUB_ENV"
       - name: Install the independent editor runtime from pinned offline sources
         run: python packaging/editor/install.py installed/scoper.nvim --source editor-source
       - name: Verify editor support and command registration
@@ -111,10 +113,6 @@ jobs:
           ref: 1e1bab730218eaf97fce743be3f56e51075928ac
           path: telescope
           persist-credentials: false
-      - if: runner.os == 'macOS'
-        run: command -v rg || brew install ripgrep
-      - if: runner.os == 'Linux'
-        run: command -v rg || (sudo apt-get update && sudo apt-get install -y ripgrep)
       - name: Check a competing publisher holding the destination open
         run: nvim --headless --noplugin -u NONE -i NONE -l validation/cdb_publish.lua installed/scoper.nvim
       - name: Concurrent cold publication with installed Lua
@@ -126,8 +124,9 @@ jobs:
       - name: Paired editor latency and output validation
         run: >-
           python validation/paired.py installed target/release/${{ matrix.cli }}
-          target/release/${{ matrix.library }} --units 4096 --picker-deps plenary telescope > editor-latency.json
+          target/release/${{ matrix.library }} --units 4096 --pairs ${{ env.PAIRS }} --picker-deps plenary telescope > editor-latency.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: env.PAIRS == '25'
         with:
           name: editor-latency-${{ runner.os }}-${{ runner.arch }}-${{ matrix.neovim }}
           path: editor-latency.json
@@ -149,7 +148,7 @@ jobs:
           PYTHONUTF8: '1'
         run: >-
           python validation/picker_tui.py installed/scoper.nvim plenary telescope
-          target/release/${{ matrix.cli }} target/release/${{ matrix.library }} > terminal-latency.json
+          target/release/${{ matrix.cli }} target/release/${{ matrix.library }} --pairs ${{ env.PAIRS }} > terminal-latency.json
       - name: Diagnose terminal failures with Telescope alone
         if: failure() && steps.terminal.outcome == 'failure'
         env:
@@ -158,9 +157,9 @@ jobs:
         run: >-
           python validation/picker_tui.py installed/scoper.nvim plenary telescope
           target/release/${{ matrix.cli }} target/release/${{ matrix.library }}
-          --telescope-only > telescope-control.json
+          --pairs ${{ env.PAIRS }} --telescope-only > telescope-control.json
       - name: Preserve terminal samples and failed screens
-        if: success() || failure()
+        if: (success() && env.PAIRS == '25') || (failure() && steps.terminal.outcome == 'failure')
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: terminal-latency-${{ runner.os }}-${{ runner.arch }}-${{ matrix.neovim }}
@@ -170,7 +169,7 @@ jobs:
           if-no-files-found: ignore
 
   release:
-    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+    if: github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
     needs: conformance
     runs-on: ubuntu-latest
     permissions:
